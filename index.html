@@ -876,7 +876,7 @@ html, body {
 
 <!-- DEBUG-BANNER: zeigt sofort Status der Datenverbindung -->
 <div id="debug-banner" style="position:fixed;top:0;left:0;right:0;z-index:9999;padding:8px 12px;background:#1a1a2e;border-bottom:2px solid #444;color:#fff;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.4;">
-  <div><strong>BUILD:</strong> 2026-05-05-16:30 · <strong>SRC:</strong> <span id="dbg-src">init…</span></div>
+  <div><strong>BUILD:</strong> 2026-05-05-16:35-MEXC · <strong>SRC:</strong> <span id="dbg-src">init…</span></div>
   <div id="dbg-status" style="color:#ffb86b;">Lade Daten…</div>
   <div id="dbg-error" style="color:#ff5c5c;display:none;"></div>
 </div>
@@ -1162,7 +1162,7 @@ const TF_CC = { Min1: 'histominute', Min5: 'histominute', Min15: 'histominute', 
 const TF_CC_AGG = { Min1: 1, Min5: 5, Min15: 15, Min30: 30, Min60: 1, Hour1: 1 };
 
 // Aktive Datenquelle (wird automatisch detektiert)
-let ACTIVE_SOURCE = 'coinbase';
+let ACTIVE_SOURCE = 'mexc';
 
 // fetch mit Timeout
 function fetchT(url, ms) {
@@ -1578,10 +1578,62 @@ async function okxDepth(sym, limit = 50) {
   return { bids: parse(d.bids), asks: parse(d.asks) };
 }
 
+// --- MEXC Spot + Futures (CORS-frei, in DE meist erreichbar) ---
+const MEXC_SPOT = 'https://api.mexc.com/api/v3';
+const MEXC_FUT = 'https://contract.mexc.com/api/v1/contract';
+function mexcSpot(sym) { return sym === 'SOL' ? 'SOLUSDT' : 'BTCUSDT'; }
+function mexcFut(sym) { return sym === 'SOL' ? 'SOL_USDT' : 'BTC_USDT'; }
+const TF_MEXC_SPOT = { '1m':'1m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'60m', '4h':'4h', '1d':'1d' };
+
+async function mexcTicker(sym) {
+  const futSym = mexcFut(sym);
+  // Futures-API liefert lastPrice, bid1, ask1, high/low/24h, fundingRate, indexPrice
+  const r = await fetchT(`${MEXC_FUT}/ticker?symbol=${futSym}`);
+  const j = await r.json();
+  if (!j.success || !j.data) throw new Error('MEXC ticker leer');
+  const d = j.data;
+  return {
+    lastPrice: parseFloat(d.lastPrice),
+    bid1: parseFloat(d.bid1),
+    ask1: parseFloat(d.ask1),
+    high24Price: parseFloat(d.high24Price),
+    lower24Price: parseFloat(d.lower24Price),
+    volume24: parseFloat(d.amount24),
+    riseFallRate: parseFloat(d.riseFallRate),
+    fundingRate: parseFloat(d.fundingRate || 0),
+  };
+}
+async function mexcKline(sym, tf) {
+  const spotSym = mexcSpot(sym);
+  const interval = TF_MEXC_SPOT[tf] || '1m';
+  const r = await fetchT(`${MEXC_SPOT}/klines?symbol=${spotSym}&interval=${interval}&limit=300`);
+  const j = await r.json();
+  if (!Array.isArray(j)) throw new Error('MEXC kline leer');
+  const out = { time: [], open: [], high: [], low: [], close: [], vol: [] };
+  for (const row of j) {
+    out.time.push(Math.floor(row[0] / 1000));
+    out.open.push(parseFloat(row[1]));
+    out.high.push(parseFloat(row[2]));
+    out.low.push(parseFloat(row[3]));
+    out.close.push(parseFloat(row[4]));
+    out.vol.push(parseFloat(row[5]));
+  }
+  return out;
+}
+async function mexcDepth(sym, limit = 50) {
+  const spotSym = mexcSpot(sym);
+  const r = await fetchT(`${MEXC_SPOT}/depth?symbol=${spotSym}&limit=${Math.min(limit, 100)}`);
+  const j = await r.json();
+  if (!j.bids) throw new Error('MEXC depth leer');
+  const parse = arr => arr.map(([p, s]) => [parseFloat(p), parseFloat(s), 1]);
+  return { bids: parse(j.bids), asks: parse(j.asks) };
+}
+
 // --- Public API (Multi-Source Auto-Fallback) ---
-// Reihenfolge: Coinbase → CryptoCompare → OKX → Bitget
+// Reihenfolge: MEXC → Coinbase → CryptoCompare → OKX → Bitget
 async function fetchTicker(sym) {
   return fetchWithFallback([
+    { name: 'mexc',          fn: () => mexcTicker(sym) },
     { name: 'coinbase',      fn: () => coinbaseTicker(sym) },
     { name: 'cryptocompare', fn: () => ccTicker(sym) },
     { name: 'okx',           fn: () => okxTicker(sym) },
@@ -1590,6 +1642,7 @@ async function fetchTicker(sym) {
 }
 async function fetchKline(sym, tf) {
   return fetchWithFallback([
+    { name: 'mexc',          fn: () => mexcKline(sym, tf) },
     { name: 'coinbase',      fn: () => coinbaseKline(sym, tf) },
     { name: 'cryptocompare', fn: () => ccKline(sym, tf) },
     { name: 'okx',           fn: () => okxKline(sym, tf) },
@@ -1598,6 +1651,7 @@ async function fetchKline(sym, tf) {
 }
 async function fetchDepth(sym, limit = 50) {
   return fetchWithFallback([
+    { name: 'mexc',          fn: () => mexcDepth(sym, limit) },
     { name: 'coinbase',      fn: () => coinbaseDepth(sym, limit) },
     { name: 'okx',           fn: () => okxDepth(sym, limit) },
     { name: 'bitget',        fn: () => bitgetDepth(sym, limit) },
