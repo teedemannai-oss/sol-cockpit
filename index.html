@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SOL Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root {
+  --bg: #0a0e14;
+  --panel: #11161e;
+  --panel-2: #161c26;
+  --border: #232a36;
+  --text: #e6edf3;
+  --text-dim: #8b949e;
+  --text-mid: #b8c2cc;
+  --green: #26d97a;
+  --green-dim: #1a8d51;
+  --red: #ff5c5c;
+  --red-dim: #b03d3d;
+  --yellow: #ffd700;
+  --orange: #ff9f1c;
+  --blue: #4fc3f7;
+  --purple: #b388ff;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+.app {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  padding: 12px;
+  gap: 12px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .app {
+    grid-template-columns: 1fr 360px;
+    grid-template-rows: auto 1fr;
+  }
+  .header { grid-column: 1 / -1; }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.brand-logo {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bg);
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.tickers {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ticker {
+  display: flex;
+  flex-direction: column;
+  min-width: 100px;
+}
+
+.ticker-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+
+.ticker-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.ticker-sub.up { color: var(--green); }
+.ticker-sub.down { color: var(--red); }
+
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.led {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--green);
+}
+
+.led.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.btn {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.btn:hover { border-color: var(--blue); color: var(--blue); }
+.btn.active { background: var(--blue); color: var(--bg); border-color: var(--blue); }
+
+.main {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+.btc-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.tf-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tf-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tf-tab.active {
+  background: var(--panel-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.chart-container {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.status-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.status-card.long {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green-dim), 0 0 30px rgba(38, 217, 122, 0.2);
+}
+
+.status-card.short {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red-dim), 0 0 30px rgba(255, 92, 92, 0.2);
+}
+
+.status-card.wait {
+  border-color: var(--border);
+}
+
+.status-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.status-text {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.status-text.long { color: var(--green); }
+.status-text.short { color: var(--red); }
+.status-text.wait { color: var(--text-mid); }
+
+.status-reason {
+  font-size: 12px;
+  color: var(--text-mid);
+  line-height: 1.4;
+}
+
+.status-pulse {
+  position: absolute;
+  top: 8px; right: 12px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.status-card.short .status-pulse { background: var(--red); }
+.status-card.wait .status-pulse { background: var(--text-dim); animation: none; }
+
+/* ===== TRIGGER BANNER ===== */
+.trigger-banner {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  margin: 0 0 12px 0;
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  text-align: center;
+  animation: trigger-flash 0.6s ease-in-out infinite alternate;
+  box-shadow: 0 0 32px rgba(38,217,122,0.5);
+  border: 2px solid;
+}
+.trigger-banner.show { display: block; }
+.trigger-banner.long {
+  background: linear-gradient(90deg, rgba(38,217,122,0.25), rgba(38,217,122,0.45), rgba(38,217,122,0.25));
+  border-color: var(--green);
+  color: #d4ffe5;
+}
+.trigger-banner.short {
+  background: linear-gradient(90deg, rgba(255,92,92,0.25), rgba(255,92,92,0.45), rgba(255,92,92,0.25));
+  border-color: var(--red);
+  color: #ffd6d6;
+  box-shadow: 0 0 32px rgba(255,92,92,0.5);
+}
+.trigger-banner-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  margin-top: 4px;
+  letter-spacing: 0.3px;
+}
+@keyframes trigger-flash {
+  from { opacity: 0.85; }
+  to { opacity: 1; }
+}
+
+/* ===== MASTER VERDICT CARD ===== */
+.master-card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), var(--panel));
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.master-card.go-long {
+  border-color: var(--green);
+  background: linear-gradient(180deg, rgba(38,217,122,0.10), var(--panel));
+  box-shadow: 0 0 24px rgba(38,217,122,0.15);
+}
+.master-card.go-short {
+  border-color: var(--red);
+  background: linear-gradient(180deg, rgba(255,92,92,0.10), var(--panel));
+  box-shadow: 0 0 24px rgba(255,92,92,0.15);
+}
+.master-card.wait { opacity: 0.8; }
+.master-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.master-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.master-confidence {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: rgba(255,255,255,0.06);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.master-card.go-long .master-confidence { background: rgba(38,217,122,0.18); color: var(--green); }
+.master-card.go-short .master-confidence { background: rgba(255,92,92,0.18); color: var(--red); }
+.master-verdict {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  margin-bottom: 6px;
+  font-family: 'Inter', sans-serif;
+}
+.master-card.go-long .master-verdict { color: var(--green); }
+.master-card.go-short .master-verdict { color: var(--red); }
+.master-card.wait .master-verdict { color: var(--text-mid); }
+.master-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.master-meta-item { font-weight: 500; }
+.master-meta-item span { color: var(--text); font-weight: 600; }
+
+/* HIT-RATE KARTE */
+.hitrate-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.hitrate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.hitrate-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+.hitrate-reset {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.hitrate-reset:hover { color: var(--text); border-color: var(--text-mid); }
+.hitrate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.hitrate-cell {
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.hitrate-label {
+  font-size: 9px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.hitrate-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.hitrate-recent {
+  font-size: 11px;
+  color: var(--text-mid);
+  max-height: 120px;
+  overflow-y: auto;
+}
+.hitrate-empty { color: var(--text-dim); font-style: italic; }
+.hr-trade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.hr-trade:last-child { border-bottom: none; }
+.hr-trade-side { font-weight: 700; min-width: 38px; }
+.hr-trade-side.long { color: var(--green); }
+.hr-trade-side.short { color: var(--red); }
+.hr-trade-time { color: var(--text-dim); font-size: 10px; }
+.hr-trade-result { font-weight: 700; min-width: 36px; text-align: right; }
+.hr-trade-result.win { color: var(--green); }
+.hr-trade-result.loss { color: var(--red); }
+.hr-trade-result.open { color: var(--yellow); }
+
+.master-tagline {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+.master-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.master-cell {
+  background: rgba(255,255,255,0.04);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+.master-cell-label {
+  font-size: 9px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.master-cell-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.master-cell-value.green { color: var(--green); }
+.master-cell-value.red { color: var(--red); }
+.master-cell-value.dim { color: var(--text-dim); }
+.master-against {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255,255,255,0.08);
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+.master-against strong { color: var(--yellow); font-weight: 700; }
+
+/* ===== PATTERN CARD ===== */
+.pattern-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+.pattern-card .pattern-title {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.pattern-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgba(255,255,255,0.05);
+  font-size: 12px;
+  gap: 10px;
+}
+.pattern-row:last-of-type { border-bottom: none; }
+.pattern-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.pattern-name .pdot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+}
+.pattern-name .pdot.long { background: var(--green); box-shadow: 0 0 8px rgba(38,217,122,0.6); }
+.pattern-name .pdot.short { background: var(--red); box-shadow: 0 0 8px rgba(255,92,92,0.6); }
+.pattern-name .pdot.armed { animation: pulse 1.4s infinite; }
+.pattern-detail {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: right;
+  line-height: 1.3;
+}
+.pattern-detail.long { color: var(--green); }
+.pattern-detail.short { color: var(--red); }
+
+/* ===== SETUP CARD ===== */
+.setup-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 12px;
+}
+.setup-card.long { border-color: rgba(38,217,122,0.5); background: linear-gradient(180deg, rgba(38,217,122,0.06), var(--panel)); }
+.setup-card.short { border-color: rgba(255,92,92,0.5); background: linear-gradient(180deg, rgba(255,92,92,0.06), var(--panel)); }
+.setup-card.wait { opacity: 0.55; }
+.setup-title {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.setup-title .rr-badge {
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(255,255,255,0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0;
+  font-size: 11px;
+  color: var(--text);
+}
+.setup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed rgba(255,255,255,0.05);
+  font-size: 13px;
+}
+.setup-row:last-of-type { border-bottom: none; }
+.setup-row-label { color: var(--text-dim); display: flex; gap: 6px; align-items: center; }
+.setup-row-label .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.dot.entry { background: var(--blue); }
+.dot.sl { background: var(--red); }
+.dot.tp1 { background: var(--yellow); }
+.dot.tp2 { background: var(--green); }
+.setup-row-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: var(--text);
+}
+.setup-row-value .delta {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-left: 6px;
+}
+.setup-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.setup-btn {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.setup-btn:hover { background: rgba(255,255,255,0.1); }
+.setup-btn.primary {
+  background: rgba(38,217,122,0.15);
+  border-color: var(--green);
+  color: var(--green);
+}
+.setup-card.short .setup-btn.primary {
+  background: rgba(255,92,92,0.15);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.row:last-child { border-bottom: none; }
+
+.row-label { color: var(--text-dim); font-size: 12px; }
+.row-value { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+.row-value.up { color: var(--green); }
+.row-value.down { color: var(--red); }
+
+.tf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.tf-cell {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+}
+
+.tf-cell-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.tf-cell-value {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tf-bull { color: var(--green); }
+.tf-bear { color: var(--red); }
+.tf-mix { color: var(--text-mid); }
+
+.walls {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  gap: 6px;
+  padding: 1px 0;
+}
+
+.wall-bar {
+  height: 9px;
+  background: var(--panel-2);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+
+.wall-bar-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.wall.bid .wall-bar-fill { background: rgba(38, 217, 122, 0.45); right: 0; }
+.wall.ask .wall-bar-fill { background: rgba(255, 92, 92, 0.45); left: 0; }
+.wall.bid .wall-price { color: var(--green); text-align: right; font-weight: 600; }
+.wall.ask .wall-price { color: var(--red); font-weight: 600; }
+.wall-vol { color: var(--text-mid); font-size: 9.5px; }
+.wall.bid .wall-vol { text-align: left; }
+.wall.ask .wall-vol { text-align: right; }
+
+/* Mega-Wall (≥ 200k USDT) — leuchtet, dicker, längerer Bar */
+.wall.mega .wall-bar {
+  height: 14px;
+  box-shadow: 0 0 8px currentColor;
+}
+.wall.mega.bid .wall-bar-fill { background: rgba(38, 217, 122, 0.85); }
+.wall.mega.ask .wall-bar-fill { background: rgba(255, 92, 92, 0.85); }
+.wall.mega .wall-price { font-size: 12px; font-weight: 700; }
+.wall.mega .wall-vol { color: var(--text); font-weight: 700; font-size: 10.5px; }
+.wall.mega.bid { color: var(--green); }
+.wall.mega.ask { color: var(--red); }
+
+.audio-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.audio-toggle.on { color: var(--blue); }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 13px;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  box-shadow: var(--shadow);
+}
+
+.toast.show { opacity: 1; }
+.toast.long { border-color: var(--green); color: var(--green); }
+.toast.short { border-color: var(--red); color: var(--red); }
+
+.legend {
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-dot {
+  width: 10px; height: 2px;
+  border-radius: 1px;
+}
+
+@media (max-width: 768px) {
+  .app { padding: 8px; gap: 8px; }
+  .header { padding: 10px 14px; }
+  .ticker-value { font-size: 16px; }
+  .status-text { font-size: 18px; }
+  .btc-section { height: 160px; }
+}
+</style>
+</head>
+<body>
+
+<!-- DEBUG-BANNER: zeigt sofort Status der Datenverbindung -->
+<div id="debug-banner" style="position:fixed;top:0;left:0;right:0;z-index:9999;padding:8px 12px;background:#1a1a2e;border-bottom:2px solid #444;color:#fff;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.4;">
+  <div><strong>BUILD:</strong> 2026-05-05-15:18 · <strong>SRC:</strong> <span id="dbg-src">init…</span></div>
+  <div id="dbg-status" style="color:#ffb86b;">Lade Daten…</div>
+  <div id="dbg-error" style="color:#ff5c5c;display:none;"></div>
+</div>
+
+<div class="app" style="padding-top:60px;">
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-logo">S</div>
+      <span>SOL COCKPIT</span>
+    </div>
+
+    <div class="tickers">
+      <div class="ticker">
+        <div class="ticker-label">SOL</div>
+        <div class="ticker-value mono" id="sol-price">—</div>
+        <div class="ticker-sub mono" id="sol-change">—</div>
+      </div>
+      <div class="ticker">
+        <div class="ticker-label">BTC</div>
+        <div class="ticker-value mono" id="btc-price">—</div>
+        <div class="ticker-sub mono" id="btc-change">—</div>
+      </div>
+      <div class="ticker">
+        <div class="ticker-label">SOL Funding</div>
+        <div class="ticker-value mono" id="sol-funding" style="font-size: 14px;">—</div>
+        <div class="ticker-sub" id="sol-fund-side">—</div>
+      </div>
+      <div class="ticker">
+        <div class="ticker-label">BTC Funding</div>
+        <div class="ticker-value mono" id="btc-funding" style="font-size: 14px;">—</div>
+        <div class="ticker-sub" id="btc-fund-side">—</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span class="led" id="led"></span>
+      <span class="mono" id="last-update">—</span>
+      <span class="audio-toggle" id="audio-toggle" onclick="toggleAudio()">
+        <span id="audio-icon">🔇</span>
+        <span>SOUND</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="btc-section">
+      <div class="section-header">
+        <span class="section-title">BTC TREIBER · 5m</span>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background: var(--yellow);"></span>EMA9</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--orange);"></span>EMA21</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--blue);"></span>EMA50</span>
+        </div>
+      </div>
+      <div class="chart-container" id="btc-chart"></div>
+    </section>
+
+    <section class="sol-section">
+      <div class="section-header">
+        <span class="section-title">SOL · <span id="sol-tf-label">1m</span></span>
+        <div class="tf-tabs">
+          <button class="tf-tab active" data-tf="Min1">1m</button>
+          <button class="tf-tab" data-tf="Min5">5m</button>
+          <button class="tf-tab" data-tf="Min15">15m</button>
+          <button class="tf-tab" data-tf="Min30">30m</button>
+          <button class="tf-tab" data-tf="Min60">1h</button>
+        </div>
+      </div>
+      <div class="chart-container" id="sol-chart"></div>
+    </section>
+  </main>
+
+  <aside class="sidebar">
+
+    <!-- MASTER VERDICT — die wichtigste Karte ganz oben -->
+    <div class="master-card wait" id="master-card">
+      <div class="master-header">
+        <span class="master-label">MASTER-VERDICT</span>
+        <span class="master-confidence" id="master-confidence">— %</span>
+      </div>
+      <div class="master-verdict" id="master-verdict">LADE…</div>
+      <div class="master-tagline" id="master-tagline">Sammle Live-Daten…</div>
+      <div class="master-grid">
+        <div class="master-cell">
+          <div class="master-cell-label">Entry</div>
+          <div class="master-cell-value" id="master-entry">—</div>
+        </div>
+        <div class="master-cell">
+          <div class="master-cell-label">Stop-Loss</div>
+          <div class="master-cell-value red" id="master-sl">—</div>
+        </div>
+        <div class="master-cell">
+          <div class="master-cell-label">Ziel</div>
+          <div class="master-cell-value green" id="master-target">—</div>
+        </div>
+        <div class="master-cell">
+          <div class="master-cell-label">Erwartete Dauer</div>
+          <div class="master-cell-value" id="master-duration">—</div>
+        </div>
+      </div>
+      <div class="master-against" id="master-against" style="display:none;"></div>
+      <div class="master-meta">
+        <span class="master-meta-item">BTC <span id="btc-delta-text">—</span></span>
+        <span class="master-meta-item" id="master-mode">Mittel · <span id="master-source">—</span></span>
+      </div>
+    </div>
+
+    <!-- HIT-RATE KARTE (Papertrade Auto-Logger) -->
+    <div class="hitrate-card" id="hitrate-card">
+      <div class="hitrate-header">
+        <span class="hitrate-title">PAPERTRADE-JOURNAL</span>
+        <button class="hitrate-reset" id="hitrate-reset" type="button">Reset</button>
+      </div>
+      <div class="hitrate-grid">
+        <div class="hitrate-cell">
+          <div class="hitrate-label">Trades</div>
+          <div class="hitrate-value" id="hr-total">0</div>
+        </div>
+        <div class="hitrate-cell">
+          <div class="hitrate-label">Win-Rate</div>
+          <div class="hitrate-value" id="hr-winrate">—</div>
+        </div>
+        <div class="hitrate-cell">
+          <div class="hitrate-label">Wins / Loss</div>
+          <div class="hitrate-value" id="hr-wl">0 / 0</div>
+        </div>
+        <div class="hitrate-cell">
+          <div class="hitrate-label">Open</div>
+          <div class="hitrate-value" id="hr-open">0</div>
+        </div>
+      </div>
+      <div class="hitrate-recent" id="hr-recent"><span class="hitrate-empty">Noch keine Auto-Trades geloggt.</span></div>
+    </div>
+
+    <div class="status-card wait" id="status-card">
+      <div class="status-pulse"></div>
+      <div class="status-label">JETZT-Status</div>
+      <div class="status-text wait" id="status-text">LADE…</div>
+      <div class="status-reason" id="status-reason">Lade Live-Daten…</div>
+    </div>
+
+    <!-- SETUP-KARTE -->
+    <div class="setup-card wait" id="setup-card">
+      <div class="setup-title">
+        <span id="setup-title-text">Setup wartet</span>
+        <span class="rr-badge" id="setup-rr">RR —</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-row-label"><span class="dot entry"></span>Entry-Zone</span>
+        <span class="setup-row-value" id="setup-entry">—</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-row-label"><span class="dot sl"></span>Stop-Loss</span>
+        <span class="setup-row-value" id="setup-sl">—</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-row-label"><span class="dot tp1"></span>TP1 (RR 1:1)</span>
+        <span class="setup-row-value" id="setup-tp1">—</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-row-label"><span class="dot tp2"></span>TP2 (RR 1:2)</span>
+        <span class="setup-row-value" id="setup-tp2">—</span>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-btn primary" id="setup-copy" type="button">Werte kopieren</button>
+        <a class="setup-btn" id="setup-mexc" href="https://futures.mexc.com/exchange/SOL_USDT" target="_blank" rel="noopener">→ MEXC öffnen</a>
+      </div>
+    </div>
+
+    <!-- PATTERN CARD -->
+    <div class="pattern-card" id="pattern-card">
+      <div class="pattern-title">PATTERN-RADAR (1m / 5m / 15m)</div>
+      <div class="pattern-row" id="pat-sweep">
+        <span class="pattern-name"><span class="pdot"></span>Liquidity Sweep + Reclaim</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-ob">
+        <span class="pattern-name"><span class="pdot"></span>Order Block Retest</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-fvg">
+        <span class="pattern-name"><span class="pdot"></span>FVG (Fair Value Gap)</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-ema21">
+        <span class="pattern-name"><span class="pdot"></span>EMA21-Pullback (GUSS)</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-double">
+        <span class="pattern-name"><span class="pdot"></span>Doppelboden / Doppeltop</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-channel">
+        <span class="pattern-name"><span class="pdot"></span>Trendkanal (15m)</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-range">
+        <span class="pattern-name"><span class="pdot"></span>Range / Seitwärts-Box</span>
+        <span class="pattern-detail">—</span>
+      </div>
+      <div class="pattern-row" id="pat-engulf">
+        <span class="pattern-name"><span class="pdot"></span>Engulfing (5m)</span>
+        <span class="pattern-detail">—</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">SOL TREND</div>
+      <div class="tf-grid" id="trend-grid">
+        <div class="tf-cell"><div class="tf-cell-label">1h</div><div class="tf-cell-value tf-mix">—</div></div>
+        <div class="tf-cell"><div class="tf-cell-label">30m</div><div class="tf-cell-value tf-mix">—</div></div>
+        <div class="tf-cell"><div class="tf-cell-label">15m</div><div class="tf-cell-value tf-mix">—</div></div>
+        <div class="tf-cell"><div class="tf-cell-label">5m</div><div class="tf-cell-value tf-mix">—</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">FRA-ANCHOR (09:00)</div>
+      <div class="row"><span class="row-label">High</span><span class="row-value mono" id="anchor-high">—</span></div>
+      <div class="row"><span class="row-label">Open</span><span class="row-value mono" id="anchor-open">—</span></div>
+      <div class="row"><span class="row-label">Close</span><span class="row-value mono" id="anchor-close">—</span></div>
+      <div class="row"><span class="row-label">Low</span><span class="row-value mono" id="anchor-low">—</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">DOM ORDER FLOW</div>
+      <div class="row">
+        <span class="row-label">Bid/Ask Imbalance</span>
+        <span class="row-value mono" id="imbalance">—</span>
+      </div>
+      <div style="margin-top: 8px;" class="walls" id="walls"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">BTC KORRELATION (15m · 1m)</div>
+      <div class="row">
+        <span class="row-label">Aligned / Divergent</span>
+        <span class="row-value mono" id="correlation">—</span>
+      </div>
+      <div class="row">
+        <span class="row-label">SOL Beta</span>
+        <span class="row-value mono" id="beta">—</span>
+      </div>
+      <div class="row">
+        <span class="row-label">Treiber-Status</span>
+        <span class="row-value" id="leader">—</span>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<!-- TRIGGER BANNER (oben, sticky) -->
+<div class="trigger-banner" id="trigger-banner">
+  <span id="trigger-banner-text">—</span>
+  <span class="trigger-banner-sub" id="trigger-banner-sub">—</span>
+</div>
+
+<div class="toast" id="toast">—</div>
+
+<script>
+// ============================
+// CONFIG
+// ============================
+const POLL_INTERVAL_MS = 5000;
+const FETCH_TIMEOUT_MS = 5000; // jeder Fetch max 5s
+// API-Stack: Coinbase Exchange primär (DE-erreichbar, nicht als Crypto-Filter erkannt)
+const CB_BASE = 'https://api.exchange.coinbase.com';
+const CC_BASE = 'https://min-api.cryptocompare.com';
+const BITGET_BASE = 'https://api.bitget.com/api/v2/mix/market';
+const OKX_BASE = 'https://www.okx.com/api/v5';
+const CEST_OFFSET_MS = 2 * 3600 * 1000;
+
+// TF-Mapping
+const TF_BITGET = { Min1: '1m', Min5: '5m', Min15: '15m', Min30: '30m', Min60: '1H', Hour1: '1H' };
+const TF_OKX = { Min1: '1m', Min5: '5m', Min15: '15m', Min30: '30m', Min60: '1H', Hour1: '1H' };
+// Coinbase: granularity in Sekunden
+const TF_CB = { Min1: 60, Min5: 300, Min15: 900, Min30: 1800, Min60: 3600, Hour1: 3600 };
+// CryptoCompare: histo-endpoint je TF
+const TF_CC = { Min1: 'histominute', Min5: 'histominute', Min15: 'histominute', Min30: 'histominute', Min60: 'histohour', Hour1: 'histohour' };
+const TF_CC_AGG = { Min1: 1, Min5: 5, Min15: 15, Min30: 30, Min60: 1, Hour1: 1 };
+
+// Aktive Datenquelle (wird automatisch detektiert)
+let ACTIVE_SOURCE = 'coinbase';
+
+// fetch mit Timeout
+function fetchT(url, ms) {
+  ms = ms || FETCH_TIMEOUT_MS;
+  return Promise.race([
+    fetch(url),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout '+ms+'ms')), ms))
+  ]);
+}
+
+// State
+let currentSolTF = 'Min1';
+let solChart, btcChart;
+let solSeries, btcSeries;
+let solEma9Series, solEma21Series, solEma50Series;
+let btcEma9Series, btcEma21Series, btcEma50Series;
+let solPriceLine = null;
+let anchorHighLine = null, anchorLowLine = null;
+let wallLines = [];
+let roundLines = [];
+let lastWalls = { bids: [], asks: [] }; // für Master-Verdict
+let audioEnabled = false;
+let lastStatus = 'WAIT';
+let audioCtx = null;
+let solVolSeries = null;          // Histogram-Series für Volumen-Spikes
+let lastTriggerKey = null;        // Damit Banner nicht mehrfach feuert pro Kerze
+let lastSetup = null;             // Cache für Copy-Button
+let prevAbove5mEma21 = null;      // Reclaim-Detection (Cross-Up/Down)
+
+// ============================
+// CHART INIT
+// ============================
+function makeChart(containerId, isMain) {
+  const container = document.getElementById(containerId);
+  const chart = LightweightCharts.createChart(container, {
+    layout: { background: { type: 'solid', color: '#11161e' }, textColor: '#8b949e' },
+    grid: {
+      vertLines: { color: 'rgba(255,255,255,0.04)' },
+      horzLines: { color: 'rgba(255,255,255,0.04)' },
+    },
+    timeScale: {
+      timeVisible: true,
+      secondsVisible: false,
+      borderColor: '#232a36',
+    },
+    rightPriceScale: { borderColor: '#232a36' },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Magnet },
+    handleScale: { axisPressedMouseMove: true },
+    handleScroll: true,
+  });
+
+  const candleSeries = chart.addCandlestickSeries({
+    upColor: '#26d97a', downColor: '#ff5c5c',
+    borderUpColor: '#26d97a', borderDownColor: '#ff5c5c',
+    wickUpColor: '#26d97a', wickDownColor: '#ff5c5c',
+    priceFormat: { type: 'price', precision: isMain ? 2 : 1, minMove: isMain ? 0.01 : 0.1 },
+  });
+
+  const ema9 = chart.addLineSeries({ color: '#ffd700', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+  const ema21 = chart.addLineSeries({ color: '#ff9f1c', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+  const ema50 = chart.addLineSeries({ color: '#4fc3f7', lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+
+  // Volumen-Histogram als overlay (eigene Skala unten 25%)
+  let volSeries = null;
+  if (isMain) {
+    volSeries = chart.addHistogramSeries({
+      priceFormat: { type: 'volume' },
+      priceScaleId: '',          // overlay
+      color: 'rgba(120,120,120,0.4)',
+    });
+    volSeries.priceScale().applyOptions({
+      scaleMargins: { top: 0.78, bottom: 0 },
+    });
+  }
+
+  return { chart, candleSeries, ema9, ema21, ema50, volSeries, container };
+}
+
+function initCharts() {
+  const sol = makeChart('sol-chart', true);
+  solChart = sol.chart; solSeries = sol.candleSeries;
+  solEma9Series = sol.ema9; solEma21Series = sol.ema21; solEma50Series = sol.ema50;
+  solVolSeries = sol.volSeries;
+
+  const btc = makeChart('btc-chart', false);
+  btcChart = btc.chart; btcSeries = btc.candleSeries;
+  btcEma9Series = btc.ema9; btcEma21Series = btc.ema21; btcEma50Series = btc.ema50;
+
+  // resize
+  const resize = () => {
+    sol.chart.applyOptions({ width: sol.container.clientWidth, height: sol.container.clientHeight });
+    btc.chart.applyOptions({ width: btc.container.clientWidth, height: btc.container.clientHeight });
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  setTimeout(resize, 100);
+}
+
+// ============================
+// CALCULATIONS
+// ============================
+function ema(values, period) {
+  if (values.length < period) return Array(values.length).fill(null);
+  const k = 2 / (period + 1);
+  const out = Array(period - 1).fill(null);
+  let e = values.slice(0, period).reduce((a,b) => a+b, 0) / period;
+  out.push(e);
+  for (let i = period; i < values.length; i++) {
+    e = values[i] * k + e * (1 - k);
+    out.push(e);
+  }
+  return out;
+}
+
+function rsi(closes, period = 14) {
+  if (closes.length < period + 1) return null;
+  const gains = [], losses = [];
+  for (let i = 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i-1];
+    gains.push(Math.max(d, 0));
+    losses.push(Math.max(-d, 0));
+  }
+  let avgG = gains.slice(0, period).reduce((a,b)=>a+b,0) / period;
+  let avgL = losses.slice(0, period).reduce((a,b)=>a+b,0) / period;
+  for (let i = period; i < gains.length; i++) {
+    avgG = (avgG * (period - 1) + gains[i]) / period;
+    avgL = (avgL * (period - 1) + losses[i]) / period;
+  }
+  if (avgL === 0) return 100;
+  return 100 - 100 / (1 + avgG / avgL);
+}
+
+function trendOf(closes) {
+  const e9 = ema(closes, 9).pop();
+  const e21 = ema(closes, 21).pop();
+  const e50 = ema(closes, 50).pop();
+  if (!e9 || !e21 || !e50) return { stack: 'mix', e9, e21, e50 };
+  let stack = 'mix';
+  if (e9 > e21 && e21 > e50) stack = 'bull';
+  else if (e9 < e21 && e21 < e50) stack = 'bear';
+  return { stack, e9, e21, e50 };
+}
+
+// ============================
+// API-Adapter — Bitget primär, OKX Fallback
+// Symbol-Konvention: 'SOL_USDT' / 'BTC_USDT' (App-intern)
+// ============================
+function bitgetSym(sym) { return sym.replace('_', ''); } // SOL_USDT -> SOLUSDT
+function okxInst(sym) { return sym.split('_')[0] + '-USDT-SWAP'; }
+
+const _fundingCache = {};
+
+// --- Multi-Source Wrapper mit automatischem Fallback ---
+// Probiert Quellen in Reihenfolge, merkt sich die letzte funktionierende
+async function fetchWithFallback(sources, label) {
+  // sources = [{ name: 'coinbase', fn: () => ... }, ...]
+  // Beginne mit der zuletzt funktionierenden Quelle
+  const orderedSources = [...sources];
+  const idx = orderedSources.findIndex(s => s.name === ACTIVE_SOURCE);
+  if (idx > 0) {
+    const [active] = orderedSources.splice(idx, 1);
+    orderedSources.unshift(active);
+  }
+  const errs = [];
+  for (const src of orderedSources) {
+    try {
+      const r = await src.fn();
+      ACTIVE_SOURCE = src.name;
+      if (typeof dbgError === 'function') dbgError(null);
+      if (typeof dbgStatus === 'function') {
+        const colors = { coinbase: '#26d97a', cryptocompare: '#26d97a', bitget: '#ffb86b', okx: '#ffb86b' };
+        dbgStatus('✓ Live (' + src.name + ')', colors[src.name] || '#26d97a');
+      }
+      return r;
+    } catch (e) {
+      errs.push(src.name + ': ' + (e.message || 'fail'));
+    }
+  }
+  if (typeof dbgError === 'function') dbgError('Alle Quellen blockiert: ' + errs.join(' | ').slice(0, 150));
+  if (typeof dbgStatus === 'function') dbgStatus('✗ Keine Verbindung', '#ff5c5c');
+  throw new Error('All sources failed: ' + errs.join(' | '));
+}
+
+// --- Coinbase Exchange (Spot, primär) ---
+function cbProduct(sym) { return sym.split('_')[0] + '-USD'; }
+
+async function coinbaseTicker(sym) {
+  const p = cbProduct(sym);
+  const r = await fetchT(`${CB_BASE}/products/${p}/ticker`);
+  if (!r.ok) throw new Error('CB ticker http ' + r.status);
+  const t = await r.json();
+  // Coinbase hat keine 24h-Stats im /ticker → hole Stats parallel
+  let stats = {};
+  try {
+    const sr = await fetchT(`${CB_BASE}/products/${p}/stats`);
+    if (sr.ok) stats = await sr.json();
+  } catch(_) {}
+  const last = parseFloat(t.price);
+  const open24 = parseFloat(stats.open || last);
+  return {
+    lastPrice: last,
+    bid1: parseFloat(t.bid),
+    ask1: parseFloat(t.ask),
+    high24Price: parseFloat(stats.high || t.price),
+    lower24Price: parseFloat(stats.low || t.price),
+    volume24: parseFloat(stats.volume || t.volume) * last,
+    riseFallRate: open24 ? (last - open24) / open24 : 0,
+    fundingRate: 0, // Spot → kein Funding
+  };
+}
+
+async function coinbaseKline(sym, tf) {
+  const p = cbProduct(sym);
+  const gran = TF_CB[tf] || 60;
+  const r = await fetchT(`${CB_BASE}/products/${p}/candles?granularity=${gran}`);
+  if (!r.ok) throw new Error('CB candles http ' + r.status);
+  const rows = await r.json();
+  if (!Array.isArray(rows) || rows.length === 0) throw new Error('CB candles leer');
+  // Coinbase: newest-first, [time, low, high, open, close, volume]
+  const sorted = rows.slice().sort((a, b) => a[0] - b[0]); // oldest-first
+  const out = { time: [], open: [], high: [], low: [], close: [], vol: [] };
+  for (const row of sorted) {
+    out.time.push(row[0]);
+    out.low.push(parseFloat(row[1]));
+    out.high.push(parseFloat(row[2]));
+    out.open.push(parseFloat(row[3]));
+    out.close.push(parseFloat(row[4]));
+    out.vol.push(parseFloat(row[5]));
+  }
+  return out;
+}
+
+async function coinbaseDepth(sym, limit = 50) {
+  const p = cbProduct(sym);
+  const r = await fetchT(`${CB_BASE}/products/${p}/book?level=2`);
+  if (!r.ok) throw new Error('CB book http ' + r.status);
+  const j = await r.json();
+  const parse = arr => (arr || []).slice(0, limit).map(([px, sz, n]) => [parseFloat(px), parseFloat(sz), parseInt(n) || 1]);
+  return { bids: parse(j.bids), asks: parse(j.asks) };
+}
+
+// --- CryptoCompare (Aggregate, robust) ---
+async function ccTicker(sym) {
+  const base = sym.split('_')[0];
+  const r = await fetchT(`${CC_BASE}/data/pricemultifull?fsyms=${base}&tsyms=USD`);
+  if (!r.ok) throw new Error('CC ticker http ' + r.status);
+  const j = await r.json();
+  const d = j.RAW && j.RAW[base] && j.RAW[base].USD;
+  if (!d) throw new Error('CC ticker leer');
+  return {
+    lastPrice: d.PRICE,
+    bid1: d.PRICE - 0.01,
+    ask1: d.PRICE + 0.01,
+    high24Price: d.HIGH24HOUR,
+    lower24Price: d.LOW24HOUR,
+    volume24: d.TOTALVOLUME24HTO,
+    riseFallRate: d.CHANGEPCT24HOUR / 100,
+    fundingRate: 0,
+  };
+}
+
+async function ccKline(sym, tf) {
+  const base = sym.split('_')[0];
+  const ep = TF_CC[tf] || 'histominute';
+  const agg = TF_CC_AGG[tf] || 1;
+  const r = await fetchT(`${CC_BASE}/data/v2/${ep}?fsym=${base}&tsym=USD&limit=300&aggregate=${agg}`);
+  if (!r.ok) throw new Error('CC kline http ' + r.status);
+  const j = await r.json();
+  if (!j.Data || !j.Data.Data) throw new Error('CC kline leer');
+  const out = { time: [], open: [], high: [], low: [], close: [], vol: [] };
+  for (const c of j.Data.Data) {
+    out.time.push(c.time);
+    out.open.push(c.open);
+    out.high.push(c.high);
+    out.low.push(c.low);
+    out.close.push(c.close);
+    out.vol.push(c.volumefrom);
+  }
+  return out;
+}
+
+async function ccDepth(sym, limit = 50) {
+  // CryptoCompare hat keine Depth → synthetisches leeres Book
+  return { bids: [], asks: [] };
+}
+
+// --- Bitget Implementations ---
+async function bitgetTicker(sym) {
+  const s = bitgetSym(sym);
+  const [tickRes, fundRes] = await Promise.all([
+    fetchT(`${BITGET_BASE}/ticker?symbol=${s}&productType=USDT-FUTURES`),
+    fetchT(`${BITGET_BASE}/current-fund-rate?symbol=${s}&productType=USDT-FUTURES`).catch(() => null),
+  ]);
+  if (!tickRes.ok) throw new Error('Bitget ticker http ' + tickRes.status);
+  const tj = await tickRes.json();
+  const t = tj.data && tj.data[0];
+  if (!t) throw new Error('Bitget ticker leer');
+  let fundingRate = _fundingCache[s] || 0;
+  if (fundRes && fundRes.ok) {
+    try {
+      const fj = await fundRes.json();
+      if (fj.data && fj.data[0]) {
+        fundingRate = parseFloat(fj.data[0].fundingRate);
+        _fundingCache[s] = fundingRate;
+      }
+    } catch(_) {}
+  }
+  const last = parseFloat(t.lastPr);
+  const open24 = last / (1 + parseFloat(t.change24h || 0));
+  return {
+    lastPrice: last,
+    bid1: parseFloat(t.bidPr),
+    ask1: parseFloat(t.askPr),
+    high24Price: parseFloat(t.high24h),
+    lower24Price: parseFloat(t.low24h),
+    volume24: parseFloat(t.usdtVolume || t.quoteVolume),
+    riseFallRate: parseFloat(t.change24h || 0),
+    fundingRate: fundingRate,
+  };
+}
+
+async function bitgetKline(sym, tf) {
+  const s = bitgetSym(sym);
+  const gran = TF_BITGET[tf] || tf;
+  const r = await fetchT(`${BITGET_BASE}/candles?symbol=${s}&productType=USDT-FUTURES&granularity=${gran}&limit=300`);
+  if (!r.ok) throw new Error('Bitget candles http ' + r.status);
+  const j = await r.json();
+  if (!j.data || !Array.isArray(j.data)) throw new Error('Bitget candles leer');
+  const out = { time: [], open: [], high: [], low: [], close: [], vol: [] };
+  // Bitget: oldest-first, [ts, o, h, l, c, baseVol, quoteVol]
+  for (const row of j.data) {
+    out.time.push(Math.floor(parseInt(row[0]) / 1000));
+    out.open.push(parseFloat(row[1]));
+    out.high.push(parseFloat(row[2]));
+    out.low.push(parseFloat(row[3]));
+    out.close.push(parseFloat(row[4]));
+    out.vol.push(parseFloat(row[5]));
+  }
+  return out;
+}
+
+async function bitgetDepth(sym, limit = 50) {
+  const s = bitgetSym(sym);
+  const r = await fetchT(`${BITGET_BASE}/merge-depth?symbol=${s}&productType=USDT-FUTURES&limit=${Math.min(limit*2, 100)}`);
+  if (!r.ok) throw new Error('Bitget depth http ' + r.status);
+  const j = await r.json();
+  const d = j.data;
+  if (!d) throw new Error('Bitget depth leer');
+  // Bitget Format: [price, size] — size ist in Base-Asset (SOL/BTC)
+  const parse = arr => arr.slice(0, limit).map(([p, sz]) => [parseFloat(p), parseFloat(sz), 1]);
+  return { bids: parse(d.bids || []), asks: parse(d.asks || []) };
+}
+
+// --- OKX Implementations (Fallback) ---
+async function okxTicker(sym) {
+  const inst = okxInst(sym);
+  const [tickRes, fundRes] = await Promise.all([
+    fetchT(`${OKX_BASE}/market/ticker?instId=${inst}`),
+    fetchT(`${OKX_BASE}/public/funding-rate?instId=${inst}`).catch(() => null),
+  ]);
+  const tj = await tickRes.json();
+  const t = tj.data && tj.data[0];
+  if (!t) throw new Error('OKX ticker leer für ' + inst);
+  let fundingRate = _fundingCache[inst] || 0;
+  if (fundRes && fundRes.ok) {
+    try {
+      const fj = await fundRes.json();
+      if (fj.data && fj.data[0]) {
+        fundingRate = parseFloat(fj.data[0].fundingRate);
+        _fundingCache[inst] = fundingRate;
+      }
+    } catch(_) {}
+  }
+  const last = parseFloat(t.last);
+  const open24 = parseFloat(t.open24h);
+  return {
+    lastPrice: last,
+    bid1: parseFloat(t.bidPx),
+    ask1: parseFloat(t.askPx),
+    high24Price: parseFloat(t.high24h),
+    lower24Price: parseFloat(t.low24h),
+    volume24: parseFloat(t.volCcy24h),
+    riseFallRate: open24 ? (last - open24) / open24 : 0,
+    fundingRate: fundingRate,
+  };
+}
+async function okxKline(sym, tf) {
+  const inst = okxInst(sym);
+  const bar = TF_OKX[tf] || tf;
+  const r = await fetchT(`${OKX_BASE}/market/candles?instId=${inst}&bar=${bar}&limit=300`);
+  const j = await r.json();
+  if (!j.data) throw new Error('OKX kline leer');
+  const rows = j.data.slice().reverse();
+  const out = { time: [], open: [], high: [], low: [], close: [], vol: [] };
+  for (const row of rows) {
+    out.time.push(Math.floor(parseInt(row[0]) / 1000));
+    out.open.push(parseFloat(row[1]));
+    out.high.push(parseFloat(row[2]));
+    out.low.push(parseFloat(row[3]));
+    out.close.push(parseFloat(row[4]));
+    out.vol.push(parseFloat(row[5]));
+  }
+  return out;
+}
+async function okxDepth(sym, limit = 50) {
+  const inst = okxInst(sym);
+  const sz = Math.min(limit, 400);
+  const r = await fetchT(`${OKX_BASE}/market/books?instId=${inst}&sz=${sz}`);
+  const j = await r.json();
+  const d = j.data && j.data[0];
+  if (!d) throw new Error('OKX depth leer');
+  const parse = arr => arr.map(([p, s, _l, n]) => [parseFloat(p), parseFloat(s), parseInt(n)]);
+  return { bids: parse(d.bids), asks: parse(d.asks) };
+}
+
+// --- Public API (Multi-Source Auto-Fallback) ---
+// Reihenfolge: Coinbase → CryptoCompare → OKX → Bitget
+async function fetchTicker(sym) {
+  return fetchWithFallback([
+    { name: 'coinbase',      fn: () => coinbaseTicker(sym) },
+    { name: 'cryptocompare', fn: () => ccTicker(sym) },
+    { name: 'okx',           fn: () => okxTicker(sym) },
+    { name: 'bitget',        fn: () => bitgetTicker(sym) },
+  ], 'ticker:' + sym);
+}
+async function fetchKline(sym, tf) {
+  return fetchWithFallback([
+    { name: 'coinbase',      fn: () => coinbaseKline(sym, tf) },
+    { name: 'cryptocompare', fn: () => ccKline(sym, tf) },
+    { name: 'okx',           fn: () => okxKline(sym, tf) },
+    { name: 'bitget',        fn: () => bitgetKline(sym, tf) },
+  ], 'kline:' + sym + '/' + tf);
+}
+async function fetchDepth(sym, limit = 50) {
+  return fetchWithFallback([
+    { name: 'coinbase',      fn: () => coinbaseDepth(sym, limit) },
+    { name: 'okx',           fn: () => okxDepth(sym, limit) },
+    { name: 'bitget',        fn: () => bitgetDepth(sym, limit) },
+    { name: 'cryptocompare', fn: () => ccDepth(sym, limit) },
+  ], 'depth:' + sym);
+}
+
+function klineToCandles(d) {
+  const out = [];
+  for (let i = 0; i < d.time.length; i++) {
+    out.push({
+      time: d.time[i],
+      open: d.open[i],
+      high: d.high[i],
+      low: d.low[i],
+      close: d.close[i],
+      vol: d.vol[i],
+    });
+  }
+  return out;
+}
+
+// ============================
+// 30-MIN ANCHORS
+// ============================
+function getTodayAnchor(klineMin30, hour, minute) {
+  // hour:minute in CEST
+  const now = new Date();
+  const todayCESTDate = new Date(now.getTime() + CEST_OFFSET_MS);
+  todayCESTDate.setUTCHours(hour, minute, 0, 0);
+  const targetTs = (todayCESTDate.getTime() - CEST_OFFSET_MS) / 1000;
+  const idx = klineMin30.time.indexOf(targetTs);
+  if (idx === -1) return null;
+  return {
+    time: targetTs,
+    open: klineMin30.open[idx],
+    high: klineMin30.high[idx],
+    low: klineMin30.low[idx],
+    close: klineMin30.close[idx],
+    vol: klineMin30.vol[idx],
+  };
+}
+
+// ============================
+// MAIN UPDATE LOOP
+// ============================
+async function update() {
+  try {
+    const [solT, btcT, solK, btcK, solK1, btcK1, solK15, solK30, solK60, solK1m, btcK1m, solDepth] = await Promise.all([
+      fetchTicker('SOL_USDT'),
+      fetchTicker('BTC_USDT'),
+      fetchKline('SOL_USDT', currentSolTF),
+      fetchKline('BTC_USDT', 'Min5'),
+      fetchKline('SOL_USDT', 'Min1'),  // for 1m correlation
+      fetchKline('BTC_USDT', 'Min1'),
+      fetchKline('SOL_USDT', 'Min15'),
+      fetchKline('SOL_USDT', 'Min30'),
+      fetchKline('SOL_USDT', 'Min60'),
+      fetchKline('SOL_USDT', 'Min1'),
+      fetchKline('BTC_USDT', 'Min1'),
+      fetchDepth('SOL_USDT', 50),
+    ]);
+
+    // ===== Tickers =====
+    document.getElementById('sol-price').textContent = solT.lastPrice.toFixed(2);
+    document.getElementById('btc-price').textContent = Math.round(btcT.lastPrice).toLocaleString('de-DE');
+    const solChange = solT.riseFallRate * 100;
+    const btcChange = btcT.riseFallRate * 100;
+    const solSub = document.getElementById('sol-change');
+    const btcSub = document.getElementById('btc-change');
+    solSub.textContent = `24h ${solChange >= 0 ? '+' : ''}${solChange.toFixed(2)}%`;
+    btcSub.textContent = `24h ${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%`;
+    solSub.className = 'ticker-sub mono ' + (solChange >= 0 ? 'up' : 'down');
+    btcSub.className = 'ticker-sub mono ' + (btcChange >= 0 ? 'up' : 'down');
+
+    document.getElementById('sol-funding').textContent = (solT.fundingRate * 100).toFixed(4) + '%';
+    document.getElementById('btc-funding').textContent = (btcT.fundingRate * 100).toFixed(4) + '%';
+    document.getElementById('sol-fund-side').textContent = solT.fundingRate > 0 ? 'Long zahlt' : 'Short zahlt';
+    document.getElementById('btc-fund-side').textContent = btcT.fundingRate > 0 ? 'Long zahlt' : 'Short zahlt';
+
+    // ===== SOL Chart =====
+    const solCandles = klineToCandles(solK);
+    solSeries.setData(solCandles);
+    const solCloses = solK.close;
+    const e9 = ema(solCloses, 9), e21 = ema(solCloses, 21), e50 = ema(solCloses, 50);
+    solEma9Series.setData(solK.time.map((t,i) => ({ time: t, value: e9[i] })).filter(x => x.value !== null));
+    solEma21Series.setData(solK.time.map((t,i) => ({ time: t, value: e21[i] })).filter(x => x.value !== null));
+    solEma50Series.setData(solK.time.map((t,i) => ({ time: t, value: e50[i] })).filter(x => x.value !== null));
+
+    // ===== Volumen-Spikes =====
+    // Visualisierung im aktuell angezeigten TF
+    renderVolumeBars(solK, solCandles);
+    // Spike-Detection IMMER auf 1m — Cascade-Edge fuer Scalping
+    const volSpikeInfo = computeVolSpikeInfo(solK1m);
+
+    // ===== BTC Chart =====
+    const btcCandles = klineToCandles(btcK);
+    btcSeries.setData(btcCandles);
+    const btcCloses = btcK.close;
+    const be9 = ema(btcCloses, 9), be21 = ema(btcCloses, 21), be50 = ema(btcCloses, 50);
+    btcEma9Series.setData(btcK.time.map((t,i) => ({ time: t, value: be9[i] })).filter(x => x.value !== null));
+    btcEma21Series.setData(btcK.time.map((t,i) => ({ time: t, value: be21[i] })).filter(x => x.value !== null));
+    btcEma50Series.setData(btcK.time.map((t,i) => ({ time: t, value: be50[i] })).filter(x => x.value !== null));
+
+    // ===== Anchor Levels =====
+    const anchor = getTodayAnchor(solK30, 9, 0);
+    if (anchor) {
+      document.getElementById('anchor-high').textContent = anchor.high.toFixed(2);
+      document.getElementById('anchor-low').textContent = anchor.low.toFixed(2);
+      document.getElementById('anchor-open').textContent = anchor.open.toFixed(2);
+      document.getElementById('anchor-close').textContent = anchor.close.toFixed(2);
+
+      // Draw anchor lines on SOL chart
+      if (anchorHighLine) solSeries.removePriceLine(anchorHighLine);
+      if (anchorLowLine) solSeries.removePriceLine(anchorLowLine);
+      anchorHighLine = solSeries.createPriceLine({
+        price: anchor.high, color: '#ffd700', lineWidth: 1, lineStyle: 0,
+        axisLabelVisible: true, title: `FRA-Hi ${anchor.high.toFixed(2)}`
+      });
+      anchorLowLine = solSeries.createPriceLine({
+        price: anchor.low, color: '#ffd700', lineWidth: 1, lineStyle: 0,
+        axisLabelVisible: true, title: `FRA-Lo ${anchor.low.toFixed(2)}`
+      });
+    }
+
+    // NYSE Anchor (15:30)
+    const nyseAnchor = getTodayAnchor(solK30, 15, 30);
+    // (could draw separately if user wants — for now just FRA shown)
+
+    // ===== DOM Walls =====
+    updateWalls(solDepth, solT.lastPrice);
+
+    // ===== Trend Grid =====
+    const t1h = trendOf(solK60.close);
+    const t30m = trendOf(solK30.close);
+    const t15m = trendOf(solK15.close);
+    const t5m = trendOf(solK.close);
+    updateTrendGrid([t1h, t30m, t15m, t5m]);
+
+    // ===== Correlation =====
+    updateCorrelation(solK1, btcK1, solK15, btcCloses, solCloses);
+
+    // ===== STATUS + SETUP + TRIGGER (1m-LTF für Scalping) =====
+    const t1m = trendOf(solK1m.close);
+    const status = computeStatus(solT.lastPrice, t1h, t30m, t15m, t5m, t1m, btcT, btcCloses, solK15, solK1m, volSpikeInfo);
+    updateStatusCard(status);
+    updateSetupCard(status, solT.lastPrice, t1m);
+    const patterns = updatePatternCard(solK1m, solK, solK15, solT.lastPrice);
+    updateMasterVerdict(status, patterns, solT.lastPrice, solK1m, lastWalls, t1m);
+    detectAndFireTrigger(status, solK1m, t1m, solT.lastPrice, volSpikeInfo);
+
+    // ===== Last update =====
+    const now = new Date();
+    document.getElementById('last-update').textContent = now.toLocaleTimeString('de-DE');
+    document.getElementById('led').classList.remove('error');
+
+  } catch (err) {
+    console.error('Update failed', err);
+    document.getElementById('led').classList.add('error');
+  }
+}
+
+// ============================
+// DOM WALLS
+// ============================
+function updateWalls(depth, price) {
+  // OKX size = SOL-Kontrakte (1 Kontrakt = 1 SOL). Wir zeigen Notional in USDT.
+  // Wall-Schwelle: > 50.000 USDT Notional (≈ 590 SOL bei 84,80) — echte Walls.
+  // Wall-Schwelle dynamisch: nimm das 70-Perzentil der Top-30-Levels als Floor,
+  // damit nur echte Cluster sichtbar sind. Mindestens 100k USDT.
+  const enrich = arr => arr.map(([p, s, o]) => ({ price: p, sol: s, usdt: p * s, orders: o }));
+  const allBids = enrich(depth.bids).slice(0, 30);
+  const allAsks = enrich(depth.asks).slice(0, 30);
+  const allUsdt = [...allBids, ...allAsks].map(x => x.usdt).sort((a,b) => a - b);
+  const p70 = allUsdt[Math.floor(allUsdt.length * 0.7)] || 100000;
+  const WALL_MIN_USDT = Math.max(100000, p70);
+  const bids = allBids
+    .filter(b => b.usdt > WALL_MIN_USDT)
+    .sort((a, b) => b.usdt - a.usdt)
+    .slice(0, 5);
+  const asks = allAsks
+    .filter(a => a.usdt > WALL_MIN_USDT)
+    .sort((a, b) => b.usdt - a.usdt)
+    .slice(0, 5);
+  // Mega = top-2 größte Walls (aus bids+asks zusammen) ODER ≥2× Median
+  const wallSizes = [...bids, ...asks].map(x => x.usdt).sort((a,b) => b-a);
+  const top2Threshold = wallSizes[1] || Infinity; // 2.-größtes Element → Top-2 sind ≥ dieses
+  const medianWall = wallSizes[Math.floor(wallSizes.length / 2)] || WALL_MIN_USDT;
+  const MEGA_WALL_USDT = Math.min(top2Threshold, medianWall * 1.3);
+
+  // Imbalance — Top-20 Levels in USDT-Notional
+  const totalBid = depth.bids.slice(0, 20).reduce((s, [p, v]) => s + p * v, 0);
+  const totalAsk = depth.asks.slice(0, 20).reduce((s, [p, v]) => s + p * v, 0);
+  const imb = totalAsk > 0 ? totalBid / totalAsk : 1;
+  const imbEl = document.getElementById('imbalance');
+  imbEl.textContent = `${imb.toFixed(2)}x · ${(totalBid / (totalBid + totalAsk) * 100).toFixed(0)}% Bid`;
+  imbEl.className = 'row-value mono ' + (imb > 1.1 ? 'up' : (imb < 0.9 ? 'down' : ''));
+
+  // Für Master-Verdict speichern
+  lastWalls = { bids, asks };
+
+  // Render walls
+  const wrap = document.getElementById('walls');
+  wrap.innerHTML = '';
+  if (bids.length === 0 && asks.length === 0) {
+    wrap.innerHTML = `<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:12px 0;">Keine Walls > ${(WALL_MIN_USDT/1000).toFixed(0)}k USDT</div>`;
+  }
+  const maxUsdt = Math.max(...bids.map(b => b.usdt), ...asks.map(a => a.usdt), 1);
+
+  const fmtUsdt = (u) => u >= 1_000_000 ? (u / 1_000_000).toFixed(2) + 'M' : (u / 1000).toFixed(0) + 'k';
+
+  asks.sort((a,b) => b.price - a.price).forEach(a => {
+    const widthPct = (a.usdt / maxUsdt) * 100;
+    const mega = a.usdt >= MEGA_WALL_USDT ? ' mega' : '';
+    wrap.insertAdjacentHTML('beforeend', `
+      <div class="wall ask${mega}">
+        <span class="wall-price">${a.price.toFixed(2)}</span>
+        <div class="wall-bar"><div class="wall-bar-fill" style="width: ${widthPct}%;"></div></div>
+        <span class="wall-vol">${fmtUsdt(a.usdt)}</span>
+      </div>
+    `);
+  });
+
+  // Price separator
+  wrap.insertAdjacentHTML('beforeend', `
+    <div style="margin: 4px 0; padding: 4px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">
+      ↕ ${price.toFixed(2)}
+    </div>
+  `);
+
+  bids.sort((a,b) => b.price - a.price).forEach(b => {
+    const widthPct = (b.usdt / maxUsdt) * 100;
+    const mega = b.usdt >= MEGA_WALL_USDT ? ' mega' : '';
+    wrap.insertAdjacentHTML('beforeend', `
+      <div class="wall bid${mega}">
+        <span class="wall-vol">${fmtUsdt(b.usdt)}</span>
+        <div class="wall-bar"><div class="wall-bar-fill" style="width: ${widthPct}%;"></div></div>
+        <span class="wall-price">${b.price.toFixed(2)}</span>
+      </div>
+    `);
+  });
+
+  // Draw on chart - clear old; Mega-Walls bekommen dickere Linie + Label
+  wallLines.forEach(l => solSeries.removePriceLine(l));
+  wallLines = [];
+  // Round-Levels (psychologisch): jeder ganze USD im Sichtbereich
+  roundLines.forEach(l => solSeries.removePriceLine(l));
+  roundLines = [];
+  const roundLow = Math.floor(price - 1.5);
+  const roundHigh = Math.ceil(price + 1.5);
+  for (let r = roundLow; r <= roundHigh; r++) {
+    if (Math.abs(r - price) < 0.05) continue; // direkt am Preis nicht zeichnen
+    roundLines.push(solSeries.createPriceLine({
+      price: r,
+      color: 'rgba(255, 255, 255, 0.18)',
+      lineWidth: 1,
+      lineStyle: 1, // dotted
+      axisLabelVisible: true,
+      title: `${r}.00`
+    }));
+  }
+  bids.slice(0, 3).forEach(b => {
+    const mega = b.usdt >= MEGA_WALL_USDT;
+    wallLines.push(solSeries.createPriceLine({
+      price: b.price,
+      color: mega ? 'rgba(38, 217, 122, 0.95)' : 'rgba(38, 217, 122, 0.5)',
+      lineWidth: mega ? 3 : 1,
+      lineStyle: mega ? 0 : 2,
+      axisLabelVisible: mega,
+      title: mega ? `█ ${fmtUsdt(b.usdt)}` : ''
+    }));
+  });
+  asks.slice(0, 3).forEach(a => {
+    const mega = a.usdt >= MEGA_WALL_USDT;
+    wallLines.push(solSeries.createPriceLine({
+      price: a.price,
+      color: mega ? 'rgba(255, 92, 92, 0.95)' : 'rgba(255, 92, 92, 0.5)',
+      lineWidth: mega ? 3 : 1,
+      lineStyle: mega ? 0 : 2,
+      axisLabelVisible: mega,
+      title: mega ? `█ ${fmtUsdt(a.usdt)}` : ''
+    }));
+  });
+}
+
+// ============================
+// TREND GRID
+// ============================
+function updateTrendGrid(trends) {
+  const grid = document.getElementById('trend-grid');
+  const labels = ['1h', '30m', '15m', '5m'];
+  grid.innerHTML = trends.map((t, i) => {
+    const cls = t.stack === 'bull' ? 'tf-bull' : (t.stack === 'bear' ? 'tf-bear' : 'tf-mix');
+    const symbol = t.stack === 'bull' ? '▲ BULL' : (t.stack === 'bear' ? '▼ BEAR' : '◆ MIX');
+    return `
+      <div class="tf-cell">
+        <div class="tf-cell-label">${labels[i]}</div>
+        <div class="tf-cell-value ${cls}">${symbol}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================
+// CORRELATION
+// ============================
+function updateCorrelation(solK1, btcK1, solK15, btcCloses, solCloses) {
+  // 15 letzte 1m Kerzen — alignment count
+  const n = 15;
+  let aligned = 0, divergent = 0;
+  const sStart = solK1.time.length - n;
+  for (let i = 0; i < n; i++) {
+    const sIdx = sStart + i;
+    const t = solK1.time[sIdx];
+    const bIdx = btcK1.time.indexOf(t);
+    if (bIdx === -1) continue;
+    const sd = solK1.close[sIdx] - solK1.open[sIdx];
+    const bd = btcK1.close[bIdx] - btcK1.open[bIdx];
+    if (sd * bd > 0) aligned++;
+    else if (sd * bd < 0) divergent++;
+  }
+
+  document.getElementById('correlation').textContent = `${aligned}/${n} aligned · ${divergent} div`;
+
+  // BTC-Delta für Master-Meta-Anzeige (1m %-Change letzte Kerze)
+  const btcLast = btcK1.close[btcK1.close.length - 1];
+  const btcPrev = btcK1.close[btcK1.close.length - 2];
+  if (btcLast && btcPrev) {
+    const btcDelta = (btcLast - btcPrev) / btcPrev;
+    if (typeof updateBtcDeltaText === 'function') updateBtcDeltaText(btcDelta);
+  }
+
+  // Beta — letzte 30 Kerzen 5m
+  const last30Sol = solCloses.slice(-31);
+  const last30Btc = btcCloses.slice(-31);
+  const solRet = []; const btcRet = [];
+  for (let i = 1; i < last30Sol.length; i++) {
+    solRet.push((last30Sol[i] - last30Sol[i-1]) / last30Sol[i-1]);
+    btcRet.push((last30Btc[i] - last30Btc[i-1]) / last30Btc[i-1]);
+  }
+  // simple beta = cov(sol, btc) / var(btc)
+  const meanS = solRet.reduce((a,b)=>a+b,0) / solRet.length;
+  const meanB = btcRet.reduce((a,b)=>a+b,0) / btcRet.length;
+  let cov = 0, varB = 0;
+  for (let i = 0; i < solRet.length; i++) {
+    cov += (solRet[i] - meanS) * (btcRet[i] - meanB);
+    varB += (btcRet[i] - meanB) ** 2;
+  }
+  const beta = varB === 0 ? 0 : cov / varB;
+  document.getElementById('beta').textContent = beta.toFixed(2);
+
+  // Leader detection
+  const last3Sol = solK1.close.slice(-3);
+  const last3Btc = btcK1.close.slice(-3);
+  const solDir = last3Sol[2] - last3Sol[0];
+  const btcDir = last3Btc[2] - last3Btc[0];
+  const leaderEl = document.getElementById('leader');
+  if (Math.abs(solDir / last3Sol[0]) > Math.abs(btcDir / last3Btc[0]) * 1.3) {
+    leaderEl.textContent = 'SOL führt';
+    leaderEl.style.color = '#b388ff';
+  } else if (solDir * btcDir > 0) {
+    leaderEl.textContent = 'BTC führt';
+    leaderEl.style.color = '#4fc3f7';
+  } else if (solDir * btcDir < 0) {
+    leaderEl.textContent = 'Divergenz';
+    leaderEl.style.color = '#ff9f1c';
+  } else {
+    leaderEl.textContent = 'Synchron';
+    leaderEl.style.color = '#8b949e';
+  }
+}
+
+// ============================
+// VOLUMEN-SPIKES (Histogramm + Spike-Detection)
+// ============================
+function renderVolumeBars(klineData, candles) {
+  if (!solVolSeries) return;
+  const vols = klineData.vol;
+  const period = 20;
+  const smaVol = [];
+  for (let i = 0; i < vols.length; i++) {
+    if (i < period - 1) { smaVol.push(null); continue; }
+    let s = 0;
+    for (let j = i - period + 1; j <= i; j++) s += vols[j];
+    smaVol.push(s / period);
+  }
+  const bars = klineData.time.map((t, i) => {
+    const isUp = candles[i].close >= candles[i].open;
+    const sma = smaVol[i];
+    const ratio = sma ? vols[i] / sma : 1;
+    let color;
+    if (ratio >= 2.0) {
+      color = isUp ? 'rgba(38,217,122,0.95)' : 'rgba(255,92,92,0.95)';
+    } else if (ratio >= 1.3) {
+      color = isUp ? 'rgba(38,217,122,0.55)' : 'rgba(255,92,92,0.55)';
+    } else {
+      color = isUp ? 'rgba(38,217,122,0.18)' : 'rgba(255,92,92,0.18)';
+    }
+    return { time: t, value: vols[i], color };
+  });
+  solVolSeries.setData(bars);
+}
+
+// Spike-Info aus 1m-Daten für Trigger-Engine (unabhängig vom Chart-TF)
+function computeVolSpikeInfo(k1m) {
+  const vols = k1m.vol;
+  const period = 20;
+  const n = vols.length;
+  if (n < period + 2) return { spike: false, ratio: 1, lastCandleUp: true, lastTime: k1m.time[n-2] };
+  const sma = (idx) => {
+    let s = 0;
+    for (let j = idx - period + 1; j <= idx; j++) s += vols[j];
+    return s / period;
+  };
+  const lastClosedSma = sma(n - 2);
+  const liveSma = sma(n - 1);
+  const lastClosedRatio = lastClosedSma ? vols[n-2] / lastClosedSma : 1;
+  const liveRatio = liveSma ? vols[n-1] / liveSma : 1;
+  const lastCandleUp = k1m.close[n-2] >= k1m.open[n-2];
+  return {
+    spike: lastClosedRatio >= 2.0,
+    ratio: lastClosedRatio,
+    liveRatio,
+    lastCandleUp,
+    lastTime: k1m.time[n-2],
+  };
+}
+
+// ============================
+// STATUS LOGIC (Bitbull v2.0)
+// ============================
+function computeStatus(price, t1h, t30m, t15m, t5m, t1m, btcT, btcCloses, solK15, solK1m, volInfo) {
+  // 1m-Scalp-Logik — SYMMETRISCH Long & Short:
+  //  Primär-Confluence: 5m + 1m + BTC stimmen überein (LTF/MTF dominiert auf 1m-Scalp)
+  //  HTF (1h+30m): nur als "with-trend" / "counter-trend" Markierung, blockiert NICHT mehr
+  const btcLast5 = btcCloses.slice(-5);
+  const btcDir = btcLast5[4] - btcLast5[0];
+  const btcUp = btcDir > 0;
+  const btcDown = btcDir < 0;
+
+  const htfBull = (t1h.stack === 'bull') && (t30m.stack !== 'bear');
+  const htfBear = (t1h.stack === 'bear') && (t30m.stack !== 'bull');
+
+  // MTF (5m) — primärer Filter für 1m-Scalp
+  const mtfBull = price > t5m.e21;
+  const mtfBear = price < t5m.e21;
+
+  // LTF Trigger: 1m EMA21
+  const above1mEma21 = price > t1m.e21;
+  const below1mEma21 = price < t1m.e21;
+
+  // Reclaim/Loss — 1m EMA21 just-crossed (letzte 2 1m-Kerzen)
+  const solLast = solK1m.close.slice(-2);
+  const solLastE21 = ema(solK1m.close, 21).slice(-2);
+  const justCrossedUp = solLast[0] < solLastE21[0] && solLast[1] > solLastE21[1];
+  const justCrossedDown = solLast[0] > solLastE21[0] && solLast[1] < solLastE21[1];
+  const volSpikeUp = volInfo && volInfo.spike && volInfo.lastCandleUp;
+  const volSpikeDown = volInfo && volInfo.spike && !volInfo.lastCandleUp;
+
+  // ===== LONG-SCALP =====
+  // Voll-Confluence: 5m bull + 1m bull + BTC grün
+  if (mtfBull && above1mEma21 && btcUp) {
+    const counterTrend = htfBear;
+    let reason = `5m über EMA21 + 1m über EMA21 ${t1m.e21.toFixed(2)} + BTC 5m grün`;
+    if (volSpikeUp) reason += ` + Vol-Spike ${volInfo.ratio.toFixed(1)}x`;
+    if (counterTrend) reason += ' · ⚠️ Counter-Trend zu 1h-Bear';
+    else if (htfBull) reason += ' · with-trend';
+    return {
+      type: 'long',
+      label: counterTrend ? 'LONG-SCALP ARMED (counter-trend)' : 'LONG-SCALP ARMED (1m)',
+      reason: reason + '.',
+      reclaim: justCrossedUp,
+      volSpike: volSpikeUp,
+      counterTrend,
+    };
+  }
+
+  // ===== SHORT-SCALP =====
+  // Voll-Confluence: 5m bear + 1m bear + BTC rot
+  if (mtfBear && below1mEma21 && btcDown) {
+    const counterTrend = htfBull;
+    let reason = `5m unter EMA21 + 1m unter EMA21 ${t1m.e21.toFixed(2)} + BTC 5m rot`;
+    if (volSpikeDown) reason += ` + Vol-Spike ${volInfo.ratio.toFixed(1)}x`;
+    if (counterTrend) reason += ' · ⚠️ Counter-Trend zu 1h-Bull';
+    else if (htfBear) reason += ' · with-trend';
+    return {
+      type: 'short',
+      label: counterTrend ? 'SHORT-SCALP ARMED (counter-trend)' : 'SHORT-SCALP ARMED (1m)',
+      reason: reason + '.',
+      reclaim: justCrossedDown,
+      volSpike: volSpikeDown,
+      counterTrend,
+    };
+  }
+
+  // ===== WAIT-Cases (symmetrisch) =====
+
+  // 5m bullish, aber 1m noch nicht
+  if (mtfBull && below1mEma21) {
+    return {
+      type: 'wait',
+      label: 'PULLBACK / 1m-RECLAIM ABWARTEN',
+      reason: `5m über EMA21, aber 1m unter ${t1m.e21.toFixed(2)}. Warte 1m-Reclaim für LONG.`
+    };
+  }
+  // 5m bearish, aber 1m noch nicht
+  if (mtfBear && above1mEma21) {
+    return {
+      type: 'wait',
+      label: 'BOUNCE / 1m-BREAK ABWARTEN',
+      reason: `5m unter EMA21, aber 1m über ${t1m.e21.toFixed(2)}. Warte 1m-Loss für SHORT.`
+    };
+  }
+  // 5m + 1m bull, aber BTC gegen Richtung
+  if (mtfBull && above1mEma21 && !btcUp) {
+    return {
+      type: 'wait',
+      label: 'LONG bereit — BTC fehlt',
+      reason: `SOL bullish auf 5m+1m, aber BTC nicht grün. Warte BTC-5m-Reclaim.`
+    };
+  }
+  // 5m + 1m bear, aber BTC gegen Richtung
+  if (mtfBear && below1mEma21 && !btcDown) {
+    return {
+      type: 'wait',
+      label: 'SHORT bereit — BTC fehlt',
+      reason: `SOL bearish auf 5m+1m, aber BTC nicht rot. Warte BTC-5m-Loss.`
+    };
+  }
+
+  return {
+    type: 'wait',
+    label: 'WARTEN',
+    reason: 'Keine klaren HTF-LTF-BTC Confluence. Setup baut sich noch auf.'
+  };
+}
+
+function updateStatusCard(status) {
+  const card = document.getElementById('status-card');
+  const text = document.getElementById('status-text');
+  const reason = document.getElementById('status-reason');
+
+  card.className = 'status-card ' + status.type;
+  text.className = 'status-text ' + status.type;
+  text.textContent = status.label;
+  reason.textContent = status.reason;
+
+  // Sound on transition (Status-Wechsel)
+  const newStatus = status.type;
+  if (newStatus !== lastStatus && lastStatus !== 'WAIT_INIT') {
+    if (newStatus === 'long' || newStatus === 'short') {
+      playAlert(newStatus);
+      showToast(status.label, newStatus);
+    }
+  }
+  lastStatus = newStatus;
+}
+
+// ============================
+// SETUP-KARTE (Entry / SL / TP1 / TP2)
+// ============================
+function buildSetup(status, price, t1m) {
+  if (status.type !== 'long' && status.type !== 'short') {
+    return null;
+  }
+  // Scalp-Setup auf 1m-Basis:
+  //  Entry-Zone   : enge Zone um 1m-EMA21 + Preis (max 12 Cent breit)
+  //  Stop-Loss    : 12 Cent fix (100x-tauglich, ~12% Margin-Risk)
+  //  TP1 (RR 1:1) : +0.12
+  //  TP2 (RR 1:2) : +0.24
+  const ema21 = t1m.e21;
+  const SL_DIST = 0.12;          // 100x-Scalp: ~12% Margin-Risk pro Trade
+  const ZONE_PAD = 0.04;         // Zone-Ränder eng halten
+  let entryLow, entryHigh, sl, tp1, tp2, side;
+  if (status.type === 'long') {
+    side = 'LONG';
+    // Long: untere Grenze = max(EMA21, price-zone), obere = price+pad
+    entryLow = Math.max(ema21, price - 0.10);
+    entryHigh = price + ZONE_PAD;
+    if (entryHigh - entryLow > 0.15) entryLow = entryHigh - 0.12; // max 12c breit
+    const entryMid = (entryLow + entryHigh) / 2;
+    sl = entryMid - SL_DIST;
+    tp1 = entryMid + SL_DIST;
+    tp2 = entryMid + SL_DIST * 2;
+  } else {
+    side = 'SHORT';
+    entryHigh = Math.min(ema21, price + 0.10);
+    entryLow = price - ZONE_PAD;
+    if (entryHigh - entryLow > 0.15) entryHigh = entryLow + 0.12;
+    const entryMid = (entryLow + entryHigh) / 2;
+    sl = entryMid + SL_DIST;
+    tp1 = entryMid - SL_DIST;
+    tp2 = entryMid - SL_DIST * 2;
+  }
+  return { side, type: status.type, entryLow, entryHigh, sl, tp1, tp2 };
+}
+
+function updateSetupCard(status, price, t1m) {
+  const card = document.getElementById('setup-card');
+  const titleEl = document.getElementById('setup-title-text');
+  const rrEl = document.getElementById('setup-rr');
+  const entryEl = document.getElementById('setup-entry');
+  const slEl = document.getElementById('setup-sl');
+  const tp1El = document.getElementById('setup-tp1');
+  const tp2El = document.getElementById('setup-tp2');
+
+  const setup = buildSetup(status, price, t1m);
+  if (!setup) {
+    card.className = 'setup-card wait';
+    titleEl.textContent = 'Setup wartet';
+    rrEl.textContent = 'RR —';
+    entryEl.textContent = '—';
+    slEl.textContent = '—';
+    tp1El.textContent = '—';
+    tp2El.textContent = '—';
+    lastSetup = null;
+    return;
+  }
+
+  card.className = 'setup-card ' + setup.type;
+  titleEl.textContent = setup.side + '-SCALP (1m)';
+  rrEl.textContent = 'RR 1:2';
+
+  const fmt = v => v.toFixed(2);
+  entryEl.innerHTML = `${fmt(setup.entryLow)} – ${fmt(setup.entryHigh)}`;
+  const entryMid = (setup.entryLow + setup.entryHigh) / 2;
+  const slDelta = setup.sl - entryMid;
+  slEl.innerHTML = `${fmt(setup.sl)} <span class="delta">(${slDelta >= 0 ? '+' : ''}${slDelta.toFixed(2)})</span>`;
+  tp1El.innerHTML = `${fmt(setup.tp1)} <span class="delta">(${(setup.tp1 - entryMid >= 0 ? '+' : '') + (setup.tp1 - entryMid).toFixed(2)})</span>`;
+  tp2El.innerHTML = `${fmt(setup.tp2)} <span class="delta">(${(setup.tp2 - entryMid >= 0 ? '+' : '') + (setup.tp2 - entryMid).toFixed(2)})</span>`;
+
+  lastSetup = setup;
+}
+
+// ============================
+// PATTERN-RADAR
+// ============================
+// Alle Detections gegen aktuelle K-Daten — Pattern-Status:
+//   none   = inaktiv (grau)
+//   armed  = lauernd (gepulst, neutral)
+//   long   = bullishes Setup
+//   short  = bearishes Setup
+
+// 1) LIQUIDITY SWEEP + RECLAIM (1m gegen 15m-Swing-Hi/Lo)
+//    Wick durchbricht 15m-Swing-High/Low der letzten 20 Kerzen,
+//    aber Close kommt zurück rein → Reversal-Signal.
+function detectSweepReclaim(solK1m, solK15) {
+  const n1 = solK1m.high.length;
+  if (n1 < 3 || solK15.high.length < 22) return { state: 'none' };
+  // 15m Range (letzte 20 abgeschlossene + current excl.)
+  const swingHi = Math.max(...solK15.high.slice(-21, -1));
+  const swingLo = Math.min(...solK15.low.slice(-21, -1));
+  // letzte 2 1m-Kerzen prüfen
+  for (let i = n1 - 2; i < n1; i++) {
+    const hi = solK1m.high[i], lo = solK1m.low[i], cl = solK1m.close[i];
+    if (hi > swingHi && cl < swingHi) {
+      return { state: 'short', detail: `Sweep ${swingHi.toFixed(2)} → Reclaim` };
+    }
+    if (lo < swingLo && cl > swingLo) {
+      return { state: 'long', detail: `Sweep ${swingLo.toFixed(2)} → Reclaim` };
+    }
+  }
+  // Lauernd: Preis innerhalb 0.15 USD vom Swing
+  const last = solK1m.close[n1 - 1];
+  if (Math.abs(last - swingHi) < 0.15) return { state: 'armed', detail: `nähert sich Hi ${swingHi.toFixed(2)}` };
+  if (Math.abs(last - swingLo) < 0.15) return { state: 'armed', detail: `nähert sich Lo ${swingLo.toFixed(2)}` };
+  return { state: 'none', detail: `Hi ${swingHi.toFixed(2)} / Lo ${swingLo.toFixed(2)}` };
+}
+
+// 2) ORDER BLOCK RETEST (5m)
+//    Suche letzte Bear-Kerze vor 3+ Bull-Kerzen-Impuls (= bullish OB),
+//    bzw. letzte Bull-Kerze vor 3+ Bear-Impuls (= bearish OB).
+//    Retest = Preis berührt OB-Range mit max 30% Penetration.
+function detectOrderBlock(solK5m, price) {
+  const n = solK5m.close.length;
+  if (n < 8) return { state: 'none' };
+  // Suche letzte 15 Kerzen rückwärts
+  let bullOB = null, bearOB = null;
+  for (let i = n - 4; i >= Math.max(0, n - 16); i--) {
+    const isBear = solK5m.close[i] < solK5m.open[i];
+    const isBull = solK5m.close[i] > solK5m.open[i];
+    // bullish OB: Bear-Kerze gefolgt von 3 Bulls
+    if (!bullOB && isBear) {
+      const bulls = [i + 1, i + 2, i + 3].every(k =>
+        k < n && solK5m.close[k] > solK5m.open[k]
+      );
+      if (bulls) bullOB = { lo: solK5m.low[i], hi: solK5m.high[i] };
+    }
+    if (!bearOB && isBull) {
+      const bears = [i + 1, i + 2, i + 3].every(k =>
+        k < n && solK5m.close[k] < solK5m.open[k]
+      );
+      if (bears) bearOB = { lo: solK5m.low[i], hi: solK5m.high[i] };
+    }
+    if (bullOB && bearOB) break;
+  }
+  // Retest-Prüfung
+  const within30 = (ob, p) => {
+    const range = ob.hi - ob.lo;
+    if (range <= 0) return false;
+    const penetration = (ob.hi - p) / range; // 0 = oben, 1 = unten
+    return penetration >= 0 && penetration <= 0.3 && p >= ob.lo;
+  };
+  if (bullOB && price >= bullOB.lo && price <= bullOB.hi) {
+    return { state: 'long', detail: `Bull-OB ${bullOB.lo.toFixed(2)}–${bullOB.hi.toFixed(2)}` };
+  }
+  if (bearOB && price >= bearOB.lo && price <= bearOB.hi) {
+    return { state: 'short', detail: `Bear-OB ${bearOB.lo.toFixed(2)}–${bearOB.hi.toFixed(2)}` };
+  }
+  // Lauernd: in der Nähe
+  if (bullOB && Math.abs(price - bullOB.hi) < 0.20 && price > bullOB.hi) {
+    return { state: 'armed', detail: `Bull-OB ${bullOB.lo.toFixed(2)} nähert sich` };
+  }
+  if (bearOB && Math.abs(price - bearOB.lo) < 0.20 && price < bearOB.lo) {
+    return { state: 'armed', detail: `Bear-OB ${bearOB.hi.toFixed(2)} nähert sich` };
+  }
+  if (bullOB || bearOB) {
+    const lbl = bullOB ? `Bull ${bullOB.lo.toFixed(2)}` : `Bear ${bearOB.hi.toFixed(2)}`;
+    return { state: 'none', detail: lbl };
+  }
+  return { state: 'none', detail: 'kein OB' };
+}
+
+// 3) FAIR VALUE GAP (5m) — 3-Kerzen-Imbalance
+//    Bullish FVG: Kerze[i-1].high < Kerze[i+1].low (Gap dazwischen, Kerze i ist Impuls)
+//    Bearish FVG: Kerze[i-1].low  > Kerze[i+1].high
+function detectFVG(solK5m, price) {
+  const n = solK5m.close.length;
+  if (n < 10) return { state: 'none' };
+  let bullFVG = null, bearFVG = null;
+  // letzte 12 Kerzen scannen, neueste zuerst
+  for (let i = n - 2; i >= Math.max(1, n - 13); i--) {
+    const prevHi = solK5m.high[i - 1];
+    const prevLo = solK5m.low[i - 1];
+    const nextHi = solK5m.high[i + 1];
+    const nextLo = solK5m.low[i + 1];
+    if (!bullFVG && prevHi < nextLo) {
+      bullFVG = { lo: prevHi, hi: nextLo };
+    }
+    if (!bearFVG && prevLo > nextHi) {
+      bearFVG = { lo: nextHi, hi: prevLo };
+    }
+    if (bullFVG && bearFVG) break;
+  }
+  if (bullFVG && price >= bullFVG.lo && price <= bullFVG.hi) {
+    return { state: 'long', detail: `Bull-FVG ${bullFVG.lo.toFixed(2)}–${bullFVG.hi.toFixed(2)}` };
+  }
+  if (bearFVG && price >= bearFVG.lo && price <= bearFVG.hi) {
+    return { state: 'short', detail: `Bear-FVG ${bearFVG.lo.toFixed(2)}–${bearFVG.hi.toFixed(2)}` };
+  }
+  if (bullFVG && Math.abs(price - bullFVG.hi) < 0.15 && price > bullFVG.hi) {
+    return { state: 'armed', detail: `Bull-FVG ${bullFVG.hi.toFixed(2)} oben` };
+  }
+  if (bearFVG && Math.abs(price - bearFVG.lo) < 0.15 && price < bearFVG.lo) {
+    return { state: 'armed', detail: `Bear-FVG ${bearFVG.lo.toFixed(2)} unten` };
+  }
+  if (bullFVG || bearFVG) {
+    const lbl = bullFVG ? `Bull ${bullFVG.hi.toFixed(2)}` : `Bear ${bearFVG.lo.toFixed(2)}`;
+    return { state: 'none', detail: lbl };
+  }
+  return { state: 'none', detail: 'kein FVG' };
+}
+
+// 4) EMA21-PULLBACK (GUSS-light, 5m)
+//    Trend bullish (price > 5m-EMA50) + Pullback berührt 5m-EMA21 + Bounce-Kerze.
+//    Spiegelung für Short: Trend bearish + Pullback an EMA21 + Reject-Kerze.
+function detectEma21Pullback(solK5m, price) {
+  const n = solK5m.close.length;
+  if (n < 55) return { state: 'none' };
+  const e21 = ema(solK5m.close, 21);
+  const e50 = ema(solK5m.close, 50);
+  const lastE21 = e21[n - 1];
+  const lastE50 = e50[n - 1];
+  const last = solK5m.close[n - 1];
+  const prev = solK5m.close[n - 2];
+  const lastLo = solK5m.low[n - 1];
+  const lastHi = solK5m.high[n - 1];
+  const trendUp = price > lastE50 && lastE21 > lastE50;
+  const trendDn = price < lastE50 && lastE21 < lastE50;
+  // Bounce-Logik (Long): aktuelle Kerze berührt EMA21 von oben + close > open
+  if (trendUp && lastLo <= lastE21 && last > solK5m.open[n - 1]) {
+    return { state: 'long', detail: `Bounce an EMA21 ${lastE21.toFixed(2)}` };
+  }
+  // Reject-Logik (Short)
+  if (trendDn && lastHi >= lastE21 && last < solK5m.open[n - 1]) {
+    return { state: 'short', detail: `Reject an EMA21 ${lastE21.toFixed(2)}` };
+  }
+  // Lauernd: Distanz < 0.20 USD vom EMA21
+  if (trendUp && Math.abs(price - lastE21) < 0.20) {
+    return { state: 'armed', detail: `Pullback nahe ${lastE21.toFixed(2)}` };
+  }
+  if (trendDn && Math.abs(price - lastE21) < 0.20) {
+    return { state: 'armed', detail: `Pullback nahe ${lastE21.toFixed(2)}` };
+  }
+  return { state: 'none', detail: trendUp ? 'Bull-Trend' : trendDn ? 'Bear-Trend' : 'kein Trend' };
+}
+
+// 5) DOPPELBODEN / DOPPELTOP (15m, letzte 30 Kerzen)
+//    Finde 2 Tiefs/Hochs auf gleichem Niveau (Toleranz 0.15 USD)
+//    mit mind. 3 Kerzen Abstand und einem Zwischen-Pullback >0.30 USD.
+function detectDoubleTopBottom(solK15, price) {
+  const n = solK15.close.length;
+  if (n < 12) return { state: 'none' };
+  const slice = Math.min(30, n);
+  const highs = solK15.high.slice(-slice);
+  const lows = solK15.low.slice(-slice);
+  const TOL = 0.15;
+  const MIN_GAP = 3;
+  const MIN_PULLBACK = 0.30;
+  // Doppeltop: zwei lokale Hochs nahezu gleich
+  let topRes = null, botRes = null;
+  // einfache Peak-Detection: Kerze hat höchstes High in ±2 Fenster
+  const peaks = [], troughs = [];
+  for (let i = 2; i < highs.length - 2; i++) {
+    if (highs[i] >= highs[i-1] && highs[i] >= highs[i-2] &&
+        highs[i] >= highs[i+1] && highs[i] >= highs[i+2]) peaks.push(i);
+    if (lows[i] <= lows[i-1] && lows[i] <= lows[i-2] &&
+        lows[i] <= lows[i+1] && lows[i] <= lows[i+2]) troughs.push(i);
+  }
+  // letzte zwei Peaks prüfen
+  if (peaks.length >= 2) {
+    const a = peaks[peaks.length - 2], b = peaks[peaks.length - 1];
+    const ha = highs[a], hb = highs[b];
+    if (b - a >= MIN_GAP && Math.abs(ha - hb) <= TOL) {
+      const valley = Math.min(...lows.slice(a, b + 1));
+      if (Math.max(ha, hb) - valley >= MIN_PULLBACK) {
+        topRes = { level: (ha + hb) / 2, neckline: valley };
+      }
+    }
+  }
+  if (troughs.length >= 2) {
+    const a = troughs[troughs.length - 2], b = troughs[troughs.length - 1];
+    const la = lows[a], lb = lows[b];
+    if (b - a >= MIN_GAP && Math.abs(la - lb) <= TOL) {
+      const peak = Math.max(...highs.slice(a, b + 1));
+      if (peak - Math.min(la, lb) >= MIN_PULLBACK) {
+        botRes = { level: (la + lb) / 2, neckline: peak };
+      }
+    }
+  }
+  // Bewertung
+  if (topRes) {
+    if (price < topRes.neckline) {
+      return { state: 'short', detail: `Doppeltop ${topRes.level.toFixed(2)} → Neckline-Break` };
+    }
+    if (price >= topRes.level - 0.20 && price <= topRes.level + 0.20) {
+      return { state: 'short', detail: `Doppeltop ${topRes.level.toFixed(2)} (Reject-Zone)` };
+    }
+    return { state: 'armed', detail: `Doppeltop ${topRes.level.toFixed(2)} aktiv` };
+  }
+  if (botRes) {
+    if (price > botRes.neckline) {
+      return { state: 'long', detail: `Doppelboden ${botRes.level.toFixed(2)} → Neckline-Break` };
+    }
+    if (price >= botRes.level - 0.20 && price <= botRes.level + 0.20) {
+      return { state: 'long', detail: `Doppelboden ${botRes.level.toFixed(2)} (Bounce-Zone)` };
+    }
+    return { state: 'armed', detail: `Doppelboden ${botRes.level.toFixed(2)} aktiv` };
+  }
+  return { state: 'none', detail: 'kein Double-Pattern' };
+}
+
+// 6) TRENDKANAL (15m)
+//    Lineare Regression auf letzte 20 15m-Closes → Mittelgerade.
+//    Kanalbreite = 2x Std-Abweichung. Prüfe Bounce am unteren/oberen Rand.
+function detectChannel(solK15, price) {
+  const n = solK15.close.length;
+  if (n < 22) return { state: 'none' };
+  const N = 20;
+  const closes = solK15.close.slice(-N);
+  // Linreg
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  for (let i = 0; i < N; i++) {
+    sumX += i; sumY += closes[i]; sumXY += i * closes[i]; sumX2 += i * i;
+  }
+  const slope = (N * sumXY - sumX * sumY) / (N * sumX2 - sumX * sumX);
+  const intercept = (sumY - slope * sumX) / N;
+  // Residuen
+  let sse = 0;
+  for (let i = 0; i < N; i++) {
+    const pred = slope * i + intercept;
+    sse += (closes[i] - pred) ** 2;
+  }
+  const std = Math.sqrt(sse / N);
+  const lastIdx = N - 1;
+  const mid = slope * lastIdx + intercept;
+  const upper = mid + 2 * std;
+  const lower = mid - 2 * std;
+  // Trend-Klassifikation: nur wenn Slope aussagekräftig ist
+  const slopeBars = slope; // USD pro 15m-Bar
+  let dirLabel = 'Flat';
+  if (slopeBars > 0.04) dirLabel = 'Bull-Kanal';
+  else if (slopeBars < -0.04) dirLabel = 'Bear-Kanal';
+  // Ränder prüfen
+  if (price <= lower + 0.10) {
+    return { state: 'long', detail: `${dirLabel} → Bounce am Lo ${lower.toFixed(2)}` };
+  }
+  if (price >= upper - 0.10) {
+    return { state: 'short', detail: `${dirLabel} → Reject am Hi ${upper.toFixed(2)}` };
+  }
+  // Lauernd: nahe an einer Kanalseite
+  if (price - lower < 0.25) return { state: 'armed', detail: `${dirLabel} · nahe Lo ${lower.toFixed(2)}` };
+  if (upper - price < 0.25) return { state: 'armed', detail: `${dirLabel} · nahe Hi ${upper.toFixed(2)}` };
+  return { state: 'none', detail: `${dirLabel} · mid ${mid.toFixed(2)}` };
+}
+
+// 7) RANGE / SEITWÄRTS-BOX (15m)
+//    Hi/Lo der letzten 20 Kerzen, wenn (Hi - Lo) < 1.5 USD UND keine klare Trend-Richtung.
+function detectRange(solK15, price) {
+  const n = solK15.close.length;
+  if (n < 22) return { state: 'none' };
+  const slice = solK15.high.slice(-20);
+  const sliceLo = solK15.low.slice(-20);
+  const closes = solK15.close.slice(-20);
+  const hi = Math.max(...slice);
+  const lo = Math.min(...sliceLo);
+  const width = hi - lo;
+  if (width >= 1.5) return { state: 'none', detail: `kein Range (Spanne ${width.toFixed(2)})` };
+  // klare Trend-Richtung? Wenn linreg-slope zu groß = trending
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  for (let i = 0; i < closes.length; i++) {
+    sumX += i; sumY += closes[i]; sumXY += i * closes[i]; sumX2 += i * i;
+  }
+  const N = closes.length;
+  const slope = (N * sumXY - sumX * sumY) / (N * sumX2 - sumX * sumX);
+  if (Math.abs(slope) > 0.05) return { state: 'none', detail: `trending (slope ${slope.toFixed(2)})` };
+  // Range aktiv — wo ist der Preis?
+  const distToHi = hi - price;
+  const distToLo = price - lo;
+  const breakUp = price > hi;
+  const breakDn = price < lo;
+  if (breakUp) return { state: 'long', detail: `Range-Breakout ↑ ${hi.toFixed(2)}` };
+  if (breakDn) return { state: 'short', detail: `Range-Breakdown ↓ ${lo.toFixed(2)}` };
+  if (distToLo < 0.15) return { state: 'long', detail: `Range-Lo ${lo.toFixed(2)} → Bounce-Zone` };
+  if (distToHi < 0.15) return { state: 'short', detail: `Range-Hi ${hi.toFixed(2)} → Reject-Zone` };
+  return { state: 'armed', detail: `Box ${lo.toFixed(2)}–${hi.toFixed(2)} (Ø${((hi+lo)/2).toFixed(2)})` };
+}
+
+// 8) ENGULFING (5m)
+//    Aktuelle Kerze schluckt body der vorherigen komplett.
+//    Bullish: prev red, curr green, curr.open <= prev.close, curr.close >= prev.open
+//    Bearish: spiegelbildlich.
+function detectEngulfing(solK5m) {
+  const n = solK5m.close.length;
+  if (n < 2) return { state: 'none' };
+  const i = n - 1;
+  const o0 = solK5m.open[i-1], c0 = solK5m.close[i-1];
+  const o1 = solK5m.open[i], c1 = solK5m.close[i];
+  const prevRed = c0 < o0;
+  const prevGreen = c0 > o0;
+  const currGreen = c1 > o1;
+  const currRed = c1 < o1;
+  const bodyPrev = Math.abs(c0 - o0);
+  const bodyCurr = Math.abs(c1 - o1);
+  // Body der current muss > 1.0x prev sein, Mindest-Body 0.10
+  if (bodyCurr < 0.10) return { state: 'none', detail: 'Body zu klein' };
+  if (prevRed && currGreen && o1 <= c0 && c1 >= o0 && bodyCurr >= bodyPrev) {
+    return { state: 'long', detail: `Bull-Engulf ${o1.toFixed(2)}→${c1.toFixed(2)}` };
+  }
+  if (prevGreen && currRed && o1 >= c0 && c1 <= o0 && bodyCurr >= bodyPrev) {
+    return { state: 'short', detail: `Bear-Engulf ${o1.toFixed(2)}→${c1.toFixed(2)}` };
+  }
+  // Inside-Bar / kein Engulf — letzte 2 anzeigen
+  return { state: 'none', detail: `prev ${o0.toFixed(2)}→${c0.toFixed(2)} · curr ${o1.toFixed(2)}→${c1.toFixed(2)}` };
+}
+
+function setPatternRow(rowId, label, p) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  const dot = row.querySelector('.pdot');
+  const detail = row.querySelector('.pattern-detail');
+  dot.className = 'pdot';
+  detail.className = 'pattern-detail';
+  if (p.state === 'long') {
+    dot.classList.add('long');
+    detail.classList.add('long');
+    detail.textContent = '▲ ' + (p.detail || 'LONG');
+  } else if (p.state === 'short') {
+    dot.classList.add('short');
+    detail.classList.add('short');
+    detail.textContent = '▼ ' + (p.detail || 'SHORT');
+  } else if (p.state === 'armed') {
+    dot.classList.add('armed');
+    detail.textContent = '◆ ' + (p.detail || 'lauert');
+  } else {
+    detail.textContent = p.detail || '—';
+  }
+}
+
+// ============================
+// MASTER-VERDICT — Confluence-Score, Prognose, Empfehlung
+// ============================
+function updateMasterVerdict(status, patterns, price, solK1m, walls, t1m) {
+  // 1) Pattern-Score: long-Patterns positiv, short negativ, armed = 0.3
+  const patList = ['sweep','ob','fvg','ema21','dbl','channel','range','engulf'];
+  let longScore = 0, shortScore = 0;
+  const longHits = [], shortHits = [];
+  patList.forEach(k => {
+    const p = patterns[k];
+    if (!p) return;
+    if (p.state === 'long') { longScore += 1; longHits.push(k); }
+    else if (p.state === 'short') { shortScore += 1; shortHits.push(k); }
+    else if (p.state === 'armed') { longScore += 0.0; shortScore += 0.0; } // neutral
+  });
+
+  // 2) Status-Score (höchstes Gewicht)
+  let statusScore = 0;
+  let statusBias = 'wait';
+  if (status.type === 'long') { statusScore = 3; statusBias = 'long'; }
+  else if (status.type === 'short') { statusScore = 3; statusBias = 'short'; }
+  else if (status.label && status.label.includes('LONG bereit')) statusBias = 'long-wait';
+  else if (status.label && status.label.includes('SHORT bereit')) statusBias = 'short-wait';
+
+  // 3) BTC-Bonus aus Status-Reason
+  const btcUp = status.reason && status.reason.includes('BTC 5m grün');
+  const btcDown = status.reason && status.reason.includes('BTC 5m rot');
+
+  // 4) Counter-Trend-Penalty
+  const counterPenalty = status.counterTrend ? -1 : 0;
+
+  // 5) Walls in Trade-Richtung als Pro/Contra
+  const wallsAgainstLong = walls.asks.filter(a => a.price > price && a.price - price < 0.40);
+  const wallsAgainstShort = walls.bids.filter(b => b.price < price && price - b.price < 0.40);
+  const wallsForLong = walls.bids.filter(b => b.price < price && price - b.price < 0.50);
+  const wallsForShort = walls.asks.filter(a => a.price > price && a.price - price < 0.50);
+
+  // 6) Gesamt-Score
+  const longTotal = longScore + (statusBias === 'long' ? statusScore : 0) + (btcUp ? 1 : 0)
+                  + counterPenalty - (wallsAgainstLong.length > 0 ? 0.5 : 0);
+  const shortTotal = shortScore + (statusBias === 'short' ? statusScore : 0) + (btcDown ? 1 : 0)
+                   + counterPenalty - (wallsAgainstShort.length > 0 ? 0.5 : 0);
+
+  // Confidence: max possible ≈ 3+8+1 = 12
+  const confLong = Math.max(0, Math.min(95, Math.round((longTotal / 12) * 100)));
+  const confShort = Math.max(0, Math.min(95, Math.round((shortTotal / 12) * 100)));
+
+  // 7) Entscheidung: "Mittel (2+ Confluence)" — GO wenn Status fires + mind. 2 Patterns mitgehen
+  let verdict = 'wait';
+  let direction = null;
+  let confidence = Math.max(confLong, confShort);
+  if (statusBias === 'long' && longHits.length >= 2) {
+    verdict = 'go-long';
+    direction = 'long';
+    confidence = confLong;
+  } else if (statusBias === 'short' && shortHits.length >= 2) {
+    verdict = 'go-short';
+    direction = 'short';
+    confidence = confShort;
+  } else if (statusBias === 'long-wait' && longHits.length >= 3) {
+    // Status sagt warten, aber Patterns sind massiv → setup arming
+    verdict = 'arming-long';
+    direction = 'long';
+    confidence = confLong;
+  } else if (statusBias === 'short-wait' && shortHits.length >= 3) {
+    verdict = 'arming-short';
+    direction = 'short';
+    confidence = confShort;
+  }
+
+  // 8) Ziel berechnen — nächste Wall in Trade-Richtung, sonst nächstes Round-Level, sonst RR1:2
+  let target = null, targetReason = '';
+  if (direction === 'long') {
+    if (wallsForShort.length > 0) {
+      const nearest = wallsForShort.sort((a,b) => a.price - b.price)[0];
+      target = nearest.price - 0.05; // knapp davor
+      targetReason = `vor Ask-Wall ${nearest.price.toFixed(2)}`;
+    } else {
+      const round = Math.ceil(price + 0.10);
+      target = round - 0.05;
+      targetReason = `vor Round ${round}.00`;
+    }
+  } else if (direction === 'short') {
+    if (wallsForLong.length > 0) {
+      const nearest = wallsForLong.sort((a,b) => b.price - a.price)[0];
+      target = nearest.price + 0.05;
+      targetReason = `über Bid-Wall ${nearest.price.toFixed(2)}`;
+    } else {
+      const round = Math.floor(price - 0.10);
+      target = round + 0.05;
+      targetReason = `über Round ${round}.00`;
+    }
+  }
+
+  // 9) Erwartete Dauer aus 1m-ATR (Average True Range, letzte 14 Kerzen)
+  function atr(k, n) {
+    if (k.high.length < n + 1) return 0;
+    let sum = 0;
+    for (let i = k.high.length - n; i < k.high.length; i++) {
+      const tr = Math.max(
+        k.high[i] - k.low[i],
+        Math.abs(k.high[i] - k.close[i-1] || 0),
+        Math.abs(k.low[i] - k.close[i-1] || 0)
+      );
+      sum += tr;
+    }
+    return sum / n;
+  }
+  const atr1m = atr(solK1m, 14);
+  let durationMin = null;
+  if (target !== null && atr1m > 0) {
+    const distance = Math.abs(target - price);
+    durationMin = Math.max(2, Math.round(distance / atr1m));
+  }
+
+  // 10) Entry / SL aus bestehender Setup-Logik (0.12 SL)
+  const ema21 = t1m && t1m.e21 ? t1m.e21 : price;
+  const SL_DIST = 0.12;
+  let entryStr = '—', slStr = '—', targetStr = '—', durStr = '—';
+  let entryNum = null, slNum = null, targetNum = (typeof target === 'number') ? target : null;
+  if (direction === 'long') {
+    const entryLow = Math.min(price, ema21);
+    const entryHigh = Math.max(price, ema21);
+    const entryMid = (entryLow + entryHigh) / 2;
+    entryNum = entryMid;
+    slNum = entryMid - SL_DIST;
+    entryStr = `${entryLow.toFixed(2)} – ${entryHigh.toFixed(2)}`;
+    slStr = `${slNum.toFixed(2)} (−0.12)`;
+    targetStr = target ? `${target.toFixed(2)} · ${targetReason}` : '—';
+    durStr = durationMin ? `≈ ${durationMin} Min` : '—';
+  } else if (direction === 'short') {
+    const entryLow = Math.min(price, ema21);
+    const entryHigh = Math.max(price, ema21);
+    const entryMid = (entryLow + entryHigh) / 2;
+    entryNum = entryMid;
+    slNum = entryMid + SL_DIST;
+    entryStr = `${entryLow.toFixed(2)} – ${entryHigh.toFixed(2)}`;
+    slStr = `${slNum.toFixed(2)} (+0.12)`;
+    targetStr = target ? `${target.toFixed(2)} · ${targetReason}` : '—';
+    durStr = durationMin ? `≈ ${durationMin} Min` : '—';
+  }
+
+  // 11) Verdict-Text
+  const card = document.getElementById('master-card');
+  const verdictEl = document.getElementById('master-verdict');
+  const taglineEl = document.getElementById('master-tagline');
+  const confEl = document.getElementById('master-confidence');
+  const entryEl = document.getElementById('master-entry');
+  const slEl = document.getElementById('master-sl');
+  const targetEl = document.getElementById('master-target');
+  const durEl = document.getElementById('master-duration');
+  const againstEl = document.getElementById('master-against');
+
+  card.className = 'master-card ' + (verdict === 'go-long' || verdict === 'arming-long' ? 'go-long'
+                                     : (verdict === 'go-short' || verdict === 'arming-short' ? 'go-short' : 'wait'));
+
+  let headline = 'WARTEN';
+  let tagline = 'Keine ausreichende Confluence für Trade.';
+  if (verdict === 'go-long') {
+    headline = '▲ LONG REIN';
+    tagline = `Status + ${longHits.length} Pattern${longHits.length>1?'s':''} ` +
+              `(${longHits.slice(0,3).join(', ')}) signalisieren Long.`;
+  } else if (verdict === 'go-short') {
+    headline = '▼ SHORT REIN';
+    tagline = `Status + ${shortHits.length} Pattern${shortHits.length>1?'s':''} ` +
+              `(${shortHits.slice(0,3).join(', ')}) signalisieren Short.`;
+  } else if (verdict === 'arming-long') {
+    headline = '▲ LONG LÄDT';
+    tagline = `${longHits.length} Long-Patterns aktiv, aber BTC oder 1m fehlt noch — vorbereiten.`;
+  } else if (verdict === 'arming-short') {
+    headline = '▼ SHORT LÄDT';
+    tagline = `${shortHits.length} Short-Patterns aktiv, aber BTC oder 1m fehlt noch — vorbereiten.`;
+  } else {
+    if (longHits.length > shortHits.length) {
+      headline = 'WARTEN · Long-Tendenz';
+      tagline = `${longHits.length} Long-Pattern${longHits.length>1?'s':''} aktiv, aber Status nicht armed.`;
+    } else if (shortHits.length > longHits.length) {
+      headline = 'WARTEN · Short-Tendenz';
+      tagline = `${shortHits.length} Short-Pattern${shortHits.length>1?'s':''} aktiv, aber Status nicht armed.`;
+    } else {
+      headline = 'WARTEN';
+      tagline = 'Keine klare Richtung — Patterns gemischt.';
+    }
+  }
+
+  verdictEl.textContent = headline;
+  taglineEl.textContent = tagline;
+  confEl.textContent = confidence + ' %';
+  entryEl.textContent = entryStr;
+  slEl.textContent = slStr;
+  targetEl.textContent = targetStr;
+  durEl.textContent = durStr;
+
+  // 12) Gegenargumente
+  const against = [];
+  if (direction === 'long') {
+    if (wallsAgainstLong.length > 0) {
+      const w = wallsAgainstLong[0];
+      against.push(`<strong>Ask-Wall</strong> bei ${w.price.toFixed(2)} (${(w.usdt/1000).toFixed(0)}k) könnte stoppen`);
+    }
+    if (status.counterTrend) against.push('<strong>HTF Counter-Trend</strong> (1h ist bearish)');
+    if (shortHits.length >= 2) against.push(`${shortHits.length} <strong>Short-Patterns</strong> aktiv (${shortHits.slice(0,2).join(', ')})`);
+  } else if (direction === 'short') {
+    if (wallsAgainstShort.length > 0) {
+      const w = wallsAgainstShort[0];
+      against.push(`<strong>Bid-Wall</strong> bei ${w.price.toFixed(2)} (${(w.usdt/1000).toFixed(0)}k) könnte halten`);
+    }
+    if (status.counterTrend) against.push('<strong>HTF Counter-Trend</strong> (1h ist bullish)');
+    if (longHits.length >= 2) against.push(`${longHits.length} <strong>Long-Patterns</strong> aktiv (${longHits.slice(0,2).join(', ')})`);
+  }
+  if (against.length > 0) {
+    againstEl.style.display = 'block';
+    againstEl.innerHTML = '<strong>⚠ Dagegen:</strong> ' + against.join(' · ');
+  } else {
+    againstEl.style.display = 'none';
+  }
+
+  // 13) AUTO-PILOT HOOK → GO-Detection + Sound + Papertrade-Logger
+  autoPilotTick(verdict, direction, entryNum, slNum, targetNum, confidence, price);
+}
+
+// ============================================
+// AUTO-PILOT ENGINE — Signal-Logger (Papertrade)
+// ============================================
+let lastVerdictState = 'wait'; // 'wait' | 'go-long' | 'go-short' | 'arming-long' | 'arming-short'
+let paperTrades = JSON.parse(localStorage.getItem('sol_paper_trades') || '[]');
+
+function playGoSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    [880, 1320, 1760].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0, now + i * 0.18);
+      gain.gain.linearRampToValueAtTime(0.25, now + i * 0.18 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + i * 0.18);
+      osc.stop(now + i * 0.18 + 0.18);
+    });
+  } catch(e) {}
+  if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 600]);
+}
+
+function autoPilotTick(verdictCode, direction, entry, sl, target, confidence, price) {
+  // verdictCode = 'go-long' | 'go-short' | 'arming-long' | 'arming-short' | 'wait'
+  const currentState = verdictCode || 'wait';
+
+  // GO-Kipp erkannt → Sound + Auto-Papertrade
+  const wasGo = lastVerdictState === 'go-long' || lastVerdictState === 'go-short';
+  const isGo = currentState === 'go-long' || currentState === 'go-short';
+
+  if (isGo && !wasGo && entry && sl && target) {
+    playGoSound();
+    // Auto-Papertrade loggen
+    const trade = {
+      id: Date.now(),
+      side: direction,
+      entry: entry,
+      sl: sl,
+      target: target,
+      confidence: confidence,
+      openTime: Date.now(),
+      status: 'open',
+      result: null,
+      closeTime: null,
+      closePrice: null,
+    };
+    paperTrades.unshift(trade);
+    if (paperTrades.length > 50) paperTrades = paperTrades.slice(0, 50);
+    localStorage.setItem('sol_paper_trades', JSON.stringify(paperTrades));
+  }
+
+  lastVerdictState = currentState;
+
+  // Resolve open trades → SL oder Target getroffen?
+  let changed = false;
+  paperTrades.forEach(t => {
+    if (t.status !== 'open') return;
+    if (t.side === 'long') {
+      if (price <= t.sl) { t.status = 'closed'; t.result = 'loss'; t.closeTime = Date.now(); t.closePrice = t.sl; changed = true; }
+      else if (price >= t.target) { t.status = 'closed'; t.result = 'win'; t.closeTime = Date.now(); t.closePrice = t.target; changed = true; }
+    } else if (t.side === 'short') {
+      if (price >= t.sl) { t.status = 'closed'; t.result = 'loss'; t.closeTime = Date.now(); t.closePrice = t.sl; changed = true; }
+      else if (price <= t.target) { t.status = 'closed'; t.result = 'win'; t.closeTime = Date.now(); t.closePrice = t.target; changed = true; }
+    }
+    // Timeout nach 60 min ohne Hit → als 'expired' werten
+    if (t.status === 'open' && (Date.now() - t.openTime) > 60 * 60 * 1000) {
+      t.status = 'closed';
+      t.result = 'expired';
+      t.closeTime = Date.now();
+      t.closePrice = price;
+      changed = true;
+    }
+  });
+  if (changed) localStorage.setItem('sol_paper_trades', JSON.stringify(paperTrades));
+
+  renderHitRate();
+}
+
+function renderHitRate() {
+  const total = paperTrades.length;
+  const closed = paperTrades.filter(t => t.status === 'closed');
+  const wins = closed.filter(t => t.result === 'win').length;
+  const losses = closed.filter(t => t.result === 'loss').length;
+  const open = paperTrades.filter(t => t.status === 'open').length;
+  const wr = (wins + losses) > 0 ? Math.round(wins / (wins + losses) * 100) : null;
+
+  document.getElementById('hr-total').textContent = total;
+  document.getElementById('hr-winrate').textContent = wr === null ? '—' : wr + '%';
+  document.getElementById('hr-wl').textContent = wins + ' / ' + losses;
+  document.getElementById('hr-open').textContent = open;
+
+  const recentEl = document.getElementById('hr-recent');
+  if (paperTrades.length === 0) {
+    recentEl.innerHTML = '<span class="hitrate-empty">Noch keine Auto-Trades geloggt.</span>';
+    return;
+  }
+  const recent = paperTrades.slice(0, 8);
+  recentEl.innerHTML = recent.map(t => {
+    const time = new Date(t.openTime).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+    const resCls = t.status === 'open' ? 'open' : (t.result === 'win' ? 'win' : 'loss');
+    const resTxt = t.status === 'open' ? 'OPEN' : (t.result === 'win' ? '+TP' : (t.result === 'expired' ? 'TIME' : '−SL'));
+    return `<div class="hr-trade"><span class="hr-trade-side ${t.side}">${t.side.toUpperCase()}</span><span class="hr-trade-time">${time} @ ${t.entry.toFixed(2)}</span><span class="hr-trade-result ${resCls}">${resTxt}</span></div>`;
+  }).join('');
+}
+
+// Reset-Button
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('hitrate-reset');
+  if (btn) btn.addEventListener('click', () => {
+    if (confirm('Alle Papertrades löschen?')) {
+      paperTrades = [];
+      localStorage.removeItem('sol_paper_trades');
+      renderHitRate();
+    }
+  });
+  renderHitRate();
+});
+
+// Datenquelle für Master-Meta
+function updateActiveSourceBadge() {
+  const el = document.getElementById('master-source');
+  if (el) el.textContent = ACTIVE_SOURCE.toUpperCase();
+  const dbg = document.getElementById('dbg-src');
+  if (dbg) dbg.textContent = ACTIVE_SOURCE.toUpperCase();
+}
+
+// Debug-Banner-Updates
+function dbgStatus(msg, color) {
+  const el = document.getElementById('dbg-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = color || '#26d97a';
+}
+function dbgError(msg) {
+  const el = document.getElementById('dbg-error');
+  if (!el) return;
+  if (msg) { el.style.display = 'block'; el.textContent = '⚠ ' + msg; }
+  else { el.style.display = 'none'; }
+}
+// Globaler Error-Handler – zeige JS-Errors im Banner
+window.addEventListener('error', (e) => {
+  dbgError('JS-Fehler: ' + (e.message || e.error?.message || 'unbekannt'));
+});
+window.addEventListener('unhandledrejection', (e) => {
+  dbgError('Promise-Fehler: ' + (e.reason?.message || String(e.reason)).slice(0, 80));
+});
+
+// BTC-Delta für Master-Meta
+function updateBtcDeltaText(btcDelta1m) {
+  updateActiveSourceBadge();
+  const el = document.getElementById('btc-delta-text');
+  if (!el) return;
+  if (btcDelta1m === null || btcDelta1m === undefined || isNaN(btcDelta1m)) {
+    el.textContent = '—';
+    el.style.color = '';
+    return;
+  }
+  const pct = (btcDelta1m * 100).toFixed(2);
+  el.textContent = (btcDelta1m >= 0 ? '+' : '') + pct + '%';
+  el.style.color = btcDelta1m > 0.0005 ? 'var(--green)' : (btcDelta1m < -0.0005 ? 'var(--red)' : 'var(--text-dim)');
+}
+
+function updatePatternCard(solK1m, solK5m, solK15, price) {
+  const sweep = detectSweepReclaim(solK1m, solK15);
+  const ob = detectOrderBlock(solK5m, price);
+  const fvg = detectFVG(solK5m, price);
+  const ema21 = detectEma21Pullback(solK5m, price);
+  const dbl = detectDoubleTopBottom(solK15, price);
+  const channel = detectChannel(solK15, price);
+  const range = detectRange(solK15, price);
+  const engulf = detectEngulfing(solK5m);
+  setPatternRow('pat-sweep', 'Liquidity Sweep + Reclaim', sweep);
+  setPatternRow('pat-ob', 'Order Block Retest', ob);
+  setPatternRow('pat-fvg', 'FVG (Fair Value Gap)', fvg);
+  setPatternRow('pat-ema21', 'EMA21-Pullback (GUSS)', ema21);
+  setPatternRow('pat-double', 'Doppelboden / Doppeltop', dbl);
+  setPatternRow('pat-channel', 'Trendkanal (15m)', channel);
+  setPatternRow('pat-range', 'Range / Seitwärts-Box', range);
+  setPatternRow('pat-engulf', 'Engulfing (5m)', engulf);
+  return { sweep, ob, fvg, ema21, dbl, channel, range, engulf };
+}
+
+// Copy-Button
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'setup-copy') {
+    if (!lastSetup) {
+      showToast('Kein aktives Setup', 'wait');
+      return;
+    }
+    const s = lastSetup;
+    const txt = `SOL ${s.side} 100x\nEntry: ${s.entryLow.toFixed(2)} – ${s.entryHigh.toFixed(2)}\nSL: ${s.sl.toFixed(2)}\nTP1: ${s.tp1.toFixed(2)} (RR 1:1)\nTP2: ${s.tp2.toFixed(2)} (RR 1:2)`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Setup kopiert', s.type));
+    } else {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Setup kopiert', s.type); }
+      catch(_) { showToast('Copy fehlgeschlagen', 'wait'); }
+      ta.remove();
+    }
+  }
+});
+
+// ============================
+// TRIGGER-ENGINE (Banner + Sound + Vibration)
+// ============================
+function detectAndFireTrigger(status, solK1m, t1m, price, volInfo) {
+  // Trigger feuert nur EINMAL pro 1m-Kerze
+  if (status.type !== 'long' && status.type !== 'short') return;
+  if (!volInfo) return;
+
+  const triggerKey = `${status.type}-${volInfo.lastTime}`;
+  if (lastTriggerKey === triggerKey) return;
+
+  let triggerLabel = null;
+  let triggerSub = null;
+
+  if (status.reclaim) {
+    triggerLabel = status.type === 'long'
+      ? '🟢  LONG-SCALP TRIGGER (1m)  🟢'
+      : '🔴  SHORT-SCALP TRIGGER (1m)  🔴';
+    triggerSub = `1m-Kerze ${status.type === 'long' ? 'reclaimt' : 'verliert'} EMA21 ${t1m.e21.toFixed(2)} · Preis ${price.toFixed(2)}`;
+  } else if (status.volSpike) {
+    triggerLabel = status.type === 'long'
+      ? '🟢  VOL-SPIKE LONG (1m)  🟢'
+      : '🔴  VOL-SPIKE SHORT (1m)  🔴';
+    triggerSub = `1m-Vol ${volInfo.ratio.toFixed(1)}x über SMA20 · ${status.type === 'long' ? 'Buy-Pressure' : 'Sell-Pressure'} · Preis ${price.toFixed(2)}`;
+  }
+
+  if (!triggerLabel) return;
+
+  lastTriggerKey = triggerKey;
+  fireTrigger(status.type, triggerLabel, triggerSub);
+}
+
+function fireTrigger(type, label, sub) {
+  const banner = document.getElementById('trigger-banner');
+  const txt = document.getElementById('trigger-banner-text');
+  const subEl = document.getElementById('trigger-banner-sub');
+  banner.className = 'trigger-banner show ' + type;
+  txt.textContent = label;
+  subEl.textContent = sub;
+  // Auto-hide nach 30 Sek
+  setTimeout(() => banner.classList.remove('show'), 30000);
+  // Sound (kräftiger als Status-Wechsel)
+  if (audioEnabled && audioCtx) {
+    if (type === 'long') {
+      playBeep(880, 0.18);
+      setTimeout(() => playBeep(1100, 0.18), 200);
+      setTimeout(() => playBeep(1320, 0.25), 400);
+      setTimeout(() => playBeep(1320, 0.25), 700);
+    } else {
+      playBeep(440, 0.18);
+      setTimeout(() => playBeep(330, 0.18), 200);
+      setTimeout(() => playBeep(220, 0.25), 400);
+      setTimeout(() => playBeep(220, 0.25), 700);
+    }
+  }
+  // iPhone-Vibration
+  if (navigator.vibrate) {
+    navigator.vibrate([200, 80, 200, 80, 400]);
+  }
+  showToast(label, type);
+}
+
+// ============================
+// AUDIO
+// ============================
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  const t = document.getElementById('audio-toggle');
+  const icon = document.getElementById('audio-icon');
+  if (audioEnabled) {
+    t.classList.add('on');
+    icon.textContent = '🔔';
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // play test beep so iOS unlocks
+    playBeep(880, 0.1);
+  } else {
+    t.classList.remove('on');
+    icon.textContent = '🔇';
+  }
+}
+
+function playBeep(freq, duration) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+
+function playAlert(type) {
+  if (!audioEnabled || !audioCtx) return;
+  if (type === 'long') {
+    playBeep(660, 0.15);
+    setTimeout(() => playBeep(880, 0.15), 180);
+    setTimeout(() => playBeep(1100, 0.2), 360);
+  } else if (type === 'short') {
+    playBeep(440, 0.15);
+    setTimeout(() => playBeep(330, 0.15), 180);
+    setTimeout(() => playBeep(220, 0.2), 360);
+  }
+}
+
+// ============================
+// TOAST
+// ============================
+function showToast(msg, cls) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (cls || '');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ============================
+// TF TABS
+// ============================
+document.querySelectorAll('.tf-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tf-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSolTF = btn.dataset.tf;
+    document.getElementById('sol-tf-label').textContent = btn.textContent;
+    update();
+  });
+});
+
+// ============================
+// INIT
+// ============================
+window.addEventListener('load', () => {
+  initCharts();
+  lastStatus = 'WAIT_INIT';
+  update();
+  setInterval(update, POLL_INTERVAL_MS);
+});
+</script>
+
+</body>
+</html>
